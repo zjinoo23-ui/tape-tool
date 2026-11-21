@@ -76,12 +76,12 @@ export const TAPE_THEMES = [
 // 一期配色清单：纹样组整套预设；accent 为 null 表示双色方案
 // 图案素材后续按套上传成品图；素材未到位时先用底色渲染
 export const PALETTES = [
-  { key: 'warm-red-blue', name: '暖白红蓝', base: '#F6EDDB', main: '#E92A24', accent: '#1234AA' },
-  { key: 'wine-lime',     name: '暮酒紫柠', base: '#6A3332', main: '#A48BE8', accent: '#CCE961' },
-  { key: 'night-rose',    name: '夜蓝玫粉', base: '#1A293A', main: '#EF559B', accent: '#F6EDDB' },
-  { key: 'soft-pink',     name: '柔粉奶白', base: '#EF479F', main: '#F5EEDD', accent: null },
-  { key: 'milk-blue-red', name: '奶白蓝朱', base: '#F6EDDB', main: '#1646C0', accent: '#CF3634' },
-  { key: 'ink-mono',      name: '墨线黑白', base: '#F7F1E4', main: '#26261F', accent: null },
+  { key: 'ink-mono',           name: '墨线黑白', base: '#26261F', main: '#F7F1E4', accent: null },
+  { key: 'warm-red-blue',      name: '暖白红蓝', base: '#F6EDDB', main: '#E92A24', accent: '#1234AA' },
+  { key: 'wine-lime',          name: '暮酒紫柠', base: '#6A3332', main: '#A48BE8', accent: '#CCE961' },
+  { key: 'night-rose',         name: '夜蓝玫粉', base: '#1A293A', main: '#EF559B', accent: '#F6EDDB' },
+  { key: 'yellow-green-orange', name: '浅黄绿橙', base: '#F7EF80', main: '#398B43', accent: '#FB602B' },
+  { key: 'sky-orange-black',    name: '天蓝橙黑', base: '#518FCB', main: '#F45212', accent: '#171717' },
 ];
 
 // 纯色主题的默认色
