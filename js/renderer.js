@@ -52,6 +52,10 @@ export function renderTape(ctx, W, H, params, texture) {
   drawEdgeBevel(lctx, tape);
   lctx.restore();
 
+  // 纹样组：透明度只作用在底色上，图案本身保持不透明
+  const patternTape = !!texture.motifAlpha;
+  if (patternTape) applyMotifOpacity(lctx, tape, texture, opacity);
+
   // 外轮廓：只留一丝极淡的线，勒住边缘不脏
   lctx.save();
   lctx.strokeStyle = 'rgba(43, 35, 24, 0.09)';
@@ -60,7 +64,7 @@ export function renderTape(ctx, W, H, params, texture) {
   lctx.restore();
 
   ctx.save();
-  ctx.globalAlpha = opacity;
+  ctx.globalAlpha = patternTape ? 1 : opacity;
   ctx.drawImage(layerCanvas, 0, 0);
   ctx.restore();
 
@@ -211,25 +215,90 @@ function drawEdgeBevel(ctx, tape) {
 // 纹理空间 (texX 沿长度、texY 横跨宽度) → 画布空间。
 // 逐三角形贴图在 alpha < 1 时，外扩的重叠区会把 alpha 叠两次，出现接缝；
 // 单次填充没有这个问题，也能原样保留素材自带的透明度。
-function drawMeshTexture(ctx, tape, texture) {
-  const pattern = ctx.createPattern(texture.image, 'repeat');
-  if (!pattern) return;
-
-  const th = texture.image.naturalHeight || texture.image.height;
-  const pxPerTexel = tape.widthPx / th; // 画布像素 / 纹理像素
+// 纹理空间 → 画布空间。cover 的素材整张铺满胶带、不平铺，居中裁切避免接缝。
+function texturePlacement(tape, texture) {
+  const img = texture.image;
+  const th = img.naturalHeight || img.height;
+  const tw = img.naturalWidth || img.width;
   const col0 = tape.cols[0];
 
+  let scale = tape.widthPx / th;
+  let ox = 0;
+  let oy = 0;
+  if (texture.cover) {
+    scale = Math.max(tape.total / tw, tape.widthPx / th);
+    ox = (tape.total - tw * scale) / 2;
+    oy = (tape.widthPx - th * scale) / 2;
+  }
+
+  return {
+    th,
+    scale,
+    ox,
+    oy,
+    a: scale * col0.tR.x,
+    b: scale * col0.tR.y,
+    c: scale * col0.nR.x,
+    d: scale * col0.nR.y,
+    e: col0.top.x + ox * col0.tR.x + oy * col0.nR.x,
+    f: col0.top.y + ox * col0.tR.y + oy * col0.nR.y,
+  };
+}
+
+function fillTexturePattern(ctx, tape, texture, image) {
+  const pattern = ctx.createPattern(image, 'repeat');
+  if (!pattern) return;
+
+  const p = texturePlacement(tape, texture);
+
   ctx.save();
-  ctx.setTransform(
-    pxPerTexel * col0.tR.x, pxPerTexel * col0.tR.y,
-    pxPerTexel * col0.nR.x, pxPerTexel * col0.nR.y,
-    col0.top.x, col0.top.y,
-  );
+  ctx.setTransform(p.a, p.b, p.c, p.d, p.e, p.f);
   ctx.fillStyle = pattern;
   // 纹理空间的覆盖范围：长度方向多留 64 texel，包住波浪/手撕的端头剪边
   const pad = 64;
-  ctx.fillRect(-pad, -pad, tape.total / pxPerTexel + pad * 2, th + pad * 2);
+  ctx.fillRect(
+    -p.ox / p.scale - pad,
+    -p.oy / p.scale - pad,
+    tape.total / p.scale + pad * 2,
+    tape.widthPx / p.scale + pad * 2,
+  );
   ctx.restore();
+}
+
+function drawMeshTexture(ctx, tape, texture) {
+  fillTexturePattern(ctx, tape, texture, texture.image);
+}
+
+// ---- 纹样组透明度分层 ----
+// 底色按滑块淡出，图案（蒙版白色部分）始终保持实心。
+// 遮罩 alpha = opacity + (1 - opacity) * 蒙版灰度，再 destination-in 压到胶带层上。
+let maskCanvas = null;
+function applyMotifOpacity(lctx, tape, texture, opacity) {
+  const W = lctx.canvas.width;
+  const H = lctx.canvas.height;
+  if (!maskCanvas) maskCanvas = document.createElement('canvas');
+  if (maskCanvas.width !== W || maskCanvas.height !== H) {
+    maskCanvas.width = W;
+    maskCanvas.height = H;
+  }
+  const m = maskCanvas.getContext('2d');
+  m.setTransform(1, 0, 0, 1, 0, 0);
+  m.globalCompositeOperation = 'source-over';
+  m.globalAlpha = 1;
+  m.clearRect(0, 0, W, H);
+
+  m.fillStyle = 'rgba(255, 255, 255, ' + opacity + ')';
+  m.fillRect(0, 0, W, H);
+
+  m.globalCompositeOperation = 'lighter';
+  m.globalAlpha = 1 - opacity;
+  fillTexturePattern(m, tape, texture, texture.motifAlpha);
+  m.globalAlpha = 1;
+  m.globalCompositeOperation = 'source-over';
+
+  lctx.globalCompositeOperation = 'destination-in';
+  lctx.drawImage(maskCanvas, 0, 0);
+  lctx.globalCompositeOperation = 'source-over';
 }
 
 // ---- 凹凸：把 (s, v) 比例转成画布坐标 ----

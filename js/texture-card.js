@@ -1,9 +1,8 @@
 // texture-card.js —— 纹理卡片
 // 主题选项卡（横向拖动、无限循环）+ 3×3 图标墙 + 纹样组整套配色 + 纯色组 HSV 取色盘。
-// 图案母题素材后续接入：纹样组图标墙先留空占位，配色先以「底色」整卷渲染。
 
 import { TAPE_THEMES, PALETTES, SOLID_DEFAULT } from './config.js';
-import { getTextures, getTexture, solidTexture } from './assets.js';
+import { getTextures, getTexture, solidTexture, loadPatternSet } from './assets.js';
 
 const themeOf = key => TAPE_THEMES.find(t => t.key === key);
 
@@ -55,10 +54,17 @@ export function initTextureCard({ onChange }) {
 
   const state = {
     theme: 'real',
-    textureKey: 'cream',
+    textureKey: 'packing',
     paletteKey: PALETTES[0].key,
+    motifKey: '01',
     color: SOLID_DEFAULT,
   };
+  // 当前已加载的 9 个图案，连同它属于哪套「主题 + 配色」一起记，
+  // 切换后旧结果不会先闪一下；token 防止快速切换时旧请求覆盖新结果
+  let patternSet = null;
+  let patternTheme = '';
+  let patternPalette = '';
+  let patternToken = 0;
   let hsv = hexToHsv(state.color);
 
   // ===== 主题滚轮：3 份拷贝拼成无限循环，滚动结束后吸附到中心 =====
@@ -165,8 +171,34 @@ export function initTextureCard({ onChange }) {
 
   function commitTheme() {
     syncGroupUI();
+    ensurePatternSet();
     buildMotifWall();
     onChange();
+  }
+
+  // 纹样组：图案按需加载，加载完再补图标墙
+  function ensurePatternSet() {
+    const theme = themeOf(state.theme);
+    if (theme.group !== 'pattern') {
+      patternToken++;
+      return;
+    }
+    const token = ++patternToken;
+    const themeKey = state.theme;
+    const paletteKey = state.paletteKey;
+    loadPatternSet(themeKey, paletteKey).then(items => {
+      if (token !== patternToken) return;
+      patternSet = items;
+      patternTheme = themeKey;
+      patternPalette = paletteKey;
+      buildMotifWall();
+      onChange();
+    });
+  }
+
+  // 图案是否已经是当前主题 + 配色的一套
+  function currentPatternSet() {
+    return patternTheme === state.theme && patternPalette === state.paletteKey ? patternSet : null;
   }
 
   function applyTheme(key, { center = false, smooth = false, defer = false } = {}) {
@@ -245,18 +277,21 @@ export function initTextureCard({ onChange }) {
     if (tab) applyTheme(tab.dataset.key, { center: true, smooth: true });
   });
 
-  // ===== 图标墙：3×3，真实胶带组放现有纹理，纹样组素材未到先留空 =====
+  // ===== 图标墙：3×3，真实胶带组放 9 种纹理，纹样组放当前配色的 9 个图案 =====
   function buildMotifWall() {
     motifWall.innerHTML = '';
     const theme = themeOf(state.theme);
     if (theme.group === 'solid') return;
 
-    const icons = theme.group === 'real' ? getTextures() : [];
+    const isReal = theme.group === 'real';
+    const icons = isReal ? getTextures() : (currentPatternSet() || []);
+    const activeKey = isReal ? state.textureKey : state.motifKey;
+
     for (let i = 0; i < 9; i++) {
-      const tex = icons[i];
+      const item = icons[i];
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'motif-item' + (tex ? '' : ' empty');
+      btn.className = 'motif-item' + (item ? '' : ' empty');
 
       const icon = document.createElement('span');
       icon.className = 'motif-icon';
@@ -267,16 +302,17 @@ export function initTextureCard({ onChange }) {
       name.className = 'texture-name';
       btn.appendChild(name);
 
-      if (tex) {
+      if (item) {
         const c = document.createElement('canvas');
         c.width = 96;
         c.height = 96;
-        c.getContext('2d').drawImage(tex.image, 0, 0, 96, 96);
+        c.getContext('2d').drawImage(item.image, 0, 0, 96, 96);
         icon.appendChild(c);
-        name.textContent = tex.name;
-        if (tex.key === state.textureKey) btn.classList.add('active');
+        name.textContent = isReal ? item.name : '';
+        if (item.key === activeKey) btn.classList.add('active');
         btn.addEventListener('click', () => {
-          state.textureKey = tex.key;
+          if (isReal) state.textureKey = item.key;
+          else state.motifKey = item.key;
           motifWall.querySelectorAll('.motif-item').forEach(el => el.classList.remove('active'));
           btn.classList.add('active');
           onChange();
@@ -314,6 +350,7 @@ export function initTextureCard({ onChange }) {
         state.paletteKey = p.key;
         paletteRow.querySelectorAll('.palette-item').forEach(el => el.classList.remove('active'));
         btn.classList.add('active');
+        ensurePatternSet();
         onChange();
       });
       paletteRow.appendChild(btn);
@@ -455,7 +492,10 @@ export function initTextureCard({ onChange }) {
     const group = themeOf(state.theme).group;
     if (group === 'solid') return solidTexture(state.color);
     if (group === 'real') return getTexture(state.textureKey);
-    // 纹样组：母题素材未接入，先用所选配色的底色整卷渲染
+    // 纹样组：图案素材还没加载完时先用底色兜底，加载完会自动重绘
+    const set = currentPatternSet();
+    const motif = set && set.find(m => m.key === state.motifKey);
+    if (motif) return { key: 'pattern:' + state.theme, name: motif.key, image: motif.image, motifAlpha: motif.motifAlpha };
     const p = PALETTES.find(pl => pl.key === state.paletteKey) || PALETTES[0];
     return solidTexture(p.base);
   }
@@ -479,7 +519,7 @@ export function initTextureCard({ onChange }) {
       const group = themeOf(state.theme).group;
       if (group === 'solid') return 'solid-' + state.color.slice(1);
       if (group === 'real') return state.textureKey;
-      return state.theme + '-' + state.paletteKey;
+      return [state.theme, state.paletteKey, state.motifKey].join('-');
     },
   };
 }

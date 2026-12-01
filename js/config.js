@@ -74,7 +74,7 @@ export const TAPE_THEMES = [
 ];
 
 // 一期配色清单：纹样组整套预设；accent 为 null 表示双色方案
-// 图案素材后续按套上传成品图；素材未到位时先用底色渲染
+// 图案素材的配色编号 01~06 与本数组顺序一一对应，调整顺序要同步素材文件
 export const PALETTES = [
   { key: 'ink-mono',           name: '墨线黑白', base: '#26261F', main: '#F7F1E4', accent: null },
   { key: 'warm-red-blue',      name: '暖白红蓝', base: '#F6EDDB', main: '#E92A24', accent: '#1234AA' },
@@ -87,15 +87,22 @@ export const PALETTES = [
 // 纯色主题的默认色
 export const SOLID_DEFAULT = '#BF5158';
 
-// 纹理素材清单：文件放在 assets/textures/ 下，按 key.png 命名。
-// 换素材只需替换同名 PNG（要求能无缝平铺，建议 256×256 以上）。
+// 纹样组素材：assets/patterns/<主题 key>/p<图案编号>-<配色 key>.png，
+// 同目录下 p<图案编号>-mask.png 是灰度蒙版（白=图案不透明，黑=底色可透）。
+export const PATTERN = { count: 9, dir: 'assets/patterns' };
+
+// 真实胶带素材清单：文件放在 assets/textures/ 下，按 key.png 命名。
+// cover=true 表示整张图按比例铺满胶带、不平铺，避免接缝。
 export const TEXTURES = [
-  { key: 'cream',    name: '米白纸',   path: 'assets/textures/cream.png' },
-  { key: 'kraft',    name: '牛皮纸',   path: 'assets/textures/kraft.png' },
-  { key: 'blush',    name: '淡粉',     path: 'assets/textures/blush.png' },
-  { key: 'indigo',   name: '靛蓝',     path: 'assets/textures/indigo.png' },
-  { key: 'mint',     name: '薄荷',     path: 'assets/textures/mint.png' },
-  { key: 'charcoal', name: '墨灰',     path: 'assets/textures/charcoal.png' },
+  { key: 'packing',    name: '打包胶带', path: 'assets/textures/packing.png',    cover: true },
+  { key: 'duct',       name: '布基胶带', path: 'assets/textures/duct.png',       cover: true },
+  { key: 'masking',    name: '美纹纸',   path: 'assets/textures/masking.png',    cover: true },
+  { key: 'film',       name: '透明薄膜', path: 'assets/textures/film.png',       cover: true },
+  { key: 'electrical', name: '电工胶带', path: 'assets/textures/electrical.png', cover: true },
+  { key: 'kraft',      name: '牛皮纸',   path: 'assets/textures/kraft.png',      cover: true },
+  { key: 'foil',       name: '铝箔胶带', path: 'assets/textures/foil.png',       cover: true },
+  { key: 'filament',   name: '纤维胶带', path: 'assets/textures/filament.png',   cover: true },
+  { key: 'kapton',     name: '金手指',   path: 'assets/textures/kapton.png',     cover: true },
 ];
 
 // 端头件全部由代码生成（程序化）；揉皱纹理在 assets/folds/ 下，烘焙工具见 tools/
