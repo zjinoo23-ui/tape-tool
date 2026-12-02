@@ -92,17 +92,17 @@ export const SOLID_DEFAULT = '#BF5158';
 export const PATTERN = { count: 9, dir: 'assets/patterns' };
 
 // 真实胶带素材清单：文件放在 assets/textures/ 下，按 key.png 命名。
-// cover=true 表示整张图按比例铺满胶带、不平铺，避免接缝。
+// 素材高度对应胶带宽度，保持原比例横向重复平铺。
 export const TEXTURES = [
-  { key: 'packing',    name: '打包胶带', path: 'assets/textures/packing.png',    cover: true },
-  { key: 'duct',       name: '布基胶带', path: 'assets/textures/duct.png',       cover: true },
-  { key: 'masking',    name: '美纹纸',   path: 'assets/textures/masking.png',    cover: true },
-  { key: 'film',       name: '透明薄膜', path: 'assets/textures/film.png',       cover: true },
-  { key: 'electrical', name: '电工胶带', path: 'assets/textures/electrical.png', cover: true },
-  { key: 'kraft',      name: '牛皮纸',   path: 'assets/textures/kraft.png',      cover: true },
-  { key: 'foil',       name: '铝箔胶带', path: 'assets/textures/foil.png',       cover: true },
-  { key: 'filament',   name: '纤维胶带', path: 'assets/textures/filament.png',   cover: true },
-  { key: 'kapton',     name: '金手指',   path: 'assets/textures/kapton.png',     cover: true },
+  { key: 'packing',    name: '打包胶带', path: 'assets/textures/packing.png' },
+  { key: 'duct',       name: '布基胶带', path: 'assets/textures/duct.png' },
+  { key: 'masking',    name: '美纹纸',   path: 'assets/textures/masking.png' },
+  { key: 'film',       name: '透明薄膜', path: 'assets/textures/film.png' },
+  { key: 'electrical', name: '电工胶带', path: 'assets/textures/electrical.png' },
+  { key: 'kraft',      name: '牛皮纸',   path: 'assets/textures/kraft.png' },
+  { key: 'foil',       name: '铝箔胶带', path: 'assets/textures/foil.png' },
+  { key: 'filament',   name: '纤维胶带', path: 'assets/textures/filament.png' },
+  { key: 'kapton',     name: '金手指',   path: 'assets/textures/kapton.png' },
 ];
 
 // 端头件全部由代码生成（程序化）；揉皱纹理在 assets/folds/ 下，烘焙工具见 tools/

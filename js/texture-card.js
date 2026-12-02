@@ -306,7 +306,11 @@ export function initTextureCard({ onChange }) {
         const c = document.createElement('canvas');
         c.width = 96;
         c.height = 96;
-        c.getContext('2d').drawImage(item.image, 0, 0, 96, 96);
+        // 长图不裁剪素材，只在图标里居中取正方形
+        const iw = item.image.naturalWidth || item.image.width;
+        const ih = item.image.naturalHeight || item.image.height;
+        const side = Math.min(iw, ih);
+        c.getContext('2d').drawImage(item.image, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, 96, 96);
         icon.appendChild(c);
         name.textContent = isReal ? item.name : '';
         if (item.key === activeKey) btn.classList.add('active');

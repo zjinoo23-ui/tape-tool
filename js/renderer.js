@@ -215,33 +215,22 @@ function drawEdgeBevel(ctx, tape) {
 // 纹理空间 (texX 沿长度、texY 横跨宽度) → 画布空间。
 // 逐三角形贴图在 alpha < 1 时，外扩的重叠区会把 alpha 叠两次，出现接缝；
 // 单次填充没有这个问题，也能原样保留素材自带的透明度。
-// 纹理空间 → 画布空间。cover 的素材整张铺满胶带、不平铺，居中裁切避免接缝。
+// 纹理空间 → 画布空间。素材高度对应胶带宽度，宽度按原比例，横向重复平铺。
 function texturePlacement(tape, texture) {
   const img = texture.image;
   const th = img.naturalHeight || img.height;
-  const tw = img.naturalWidth || img.width;
   const col0 = tape.cols[0];
-
-  let scale = tape.widthPx / th;
-  let ox = 0;
-  let oy = 0;
-  if (texture.cover) {
-    scale = Math.max(tape.total / tw, tape.widthPx / th);
-    ox = (tape.total - tw * scale) / 2;
-    oy = (tape.widthPx - th * scale) / 2;
-  }
+  const scale = tape.widthPx / th;
 
   return {
     th,
     scale,
-    ox,
-    oy,
     a: scale * col0.tR.x,
     b: scale * col0.tR.y,
     c: scale * col0.nR.x,
     d: scale * col0.nR.y,
-    e: col0.top.x + ox * col0.tR.x + oy * col0.nR.x,
-    f: col0.top.y + ox * col0.tR.y + oy * col0.nR.y,
+    e: col0.top.x,
+    f: col0.top.y,
   };
 }
 
@@ -254,14 +243,10 @@ function fillTexturePattern(ctx, tape, texture, image) {
   ctx.save();
   ctx.setTransform(p.a, p.b, p.c, p.d, p.e, p.f);
   ctx.fillStyle = pattern;
-  // 纹理空间的覆盖范围：长度方向多留 64 texel，包住波浪/手撕的端头剪边
-  const pad = 64;
-  ctx.fillRect(
-    -p.ox / p.scale - pad,
-    -p.oy / p.scale - pad,
-    tape.total / p.scale + pad * 2,
-    tape.widthPx / p.scale + pad * 2,
-  );
+  // 波浪/手撕端会凸出首末列一段，外扩量必须是固定画布像素，
+  // 否则小尺寸胶带铺不到端头，会露出一条透明的白边。
+  const pad = 80 / p.scale;
+  ctx.fillRect(-pad, -pad, tape.total / p.scale + pad * 2, tape.widthPx / p.scale + pad * 2);
   ctx.restore();
 }
 

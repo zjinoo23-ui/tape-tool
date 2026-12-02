@@ -18,7 +18,7 @@ export async function loadTextures(list) {
   const results = await Promise.all(list.map(t => loadImage(t.path)));
   images.length = 0;
   list.forEach((t, i) => {
-    if (results[i]) images.push({ key: t.key, name: t.name, image: results[i], cover: !!t.cover });
+    if (results[i]) images.push({ key: t.key, name: t.name, image: results[i] });
   });
   if (images.length === 0) throw new Error('纹理素材加载失败');
   return images;
