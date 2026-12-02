@@ -154,21 +154,10 @@ function drawSurfaceShading(ctx, tape) {
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 }
 
-// ---- 端头微翘：翘起的地方迎光，端边一道细高光 ----
+// ---- 端头微翘：翘起的地方迎光 ----
+// 不再沿端边描白线：波浪/手撕端是锯齿状，按末列画直线会落在胶带内部，变成一条白边。
 function drawEndLiftLight(ctx, tape) {
   const cols = tape.cols;
-
-  for (const col of [cols[0], cols[cols.length - 1]]) {
-    // 端边高光
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
-    ctx.lineWidth = Math.max(1, tape.widthPx * 0.012);
-    ctx.beginPath();
-    ctx.moveTo(col.top.x, col.top.y);
-    ctx.lineTo(col.bot.x, col.bot.y);
-    ctx.stroke();
-    ctx.restore();
-  }
 
   // 端头 ~6% 内轻微提亮，越靠端头越亮（不再有暗折痕线，避免读成脏带）
   for (const side of [-1, 1]) {
