@@ -141,7 +141,30 @@ export function buildTape(opts) {
 
   const top = cols.map(c => c.top);
   const bot = cols.map(c => c.bot);
-  const outline = [...top, ...rightEnd, ...bot.slice().reverse(), ...leftEnd];
+
+  // 贴图端头会从上下边缘往里收。如果剪口收得比最后几个采样列还深，
+  // 上下边就会多出一截折回去的「台阶」，描边后变成一根多余的细线。
+  // 所以把超出剪口位置的边缘点裁掉，让上下边正好收到剪口两端；
+  // 纯代码生成的端头在边缘处偏移是 0，这一裁等于没改。
+  const trimRight = (pts, cutX, endPt) => {
+    while (pts.length > 1 && pts[pts.length - 1].x > cutX) pts.pop();
+    pts.push(endPt);
+  };
+  const trimLeft = (pts, cutX, endPt) => {
+    while (pts.length > 1 && pts[0].x < cutX) pts.shift();
+    pts.unshift(endPt);
+  };
+  trimRight(top, rightEnd[0].x, rightEnd[0]);
+  trimRight(bot, rightEnd[N].x, rightEnd[N]);
+  trimLeft(top, leftEnd[N].x, leftEnd[N]);
+  trimLeft(bot, leftEnd[0].x, leftEnd[0]);
+
+  const outline = [
+    ...top,
+    ...rightEnd.slice(1),
+    ...bot.slice().reverse().slice(1),
+    ...leftEnd.slice(1, N),
+  ];
 
   // ---- 轮廓微抖动：沿法线 ±0.9px 的低频平滑抖动（两个不同频率正弦叠加），
   // 去掉「数学生成的完美矩形」感。就地修改，outline / top / bot / 端头共享同一批点。
