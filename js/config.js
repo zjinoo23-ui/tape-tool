@@ -25,17 +25,18 @@ export const WIDTHS = {
 
 export const END_STYLES = {
   straight: '直边',
-  wave: '波浪剪边',
+  wave: '锯齿边',
   tear: '手撕边',
 };
 
 // 端头贴图：非「直边」的端头各用一张黑白图来决定剪口形状。
 // 约定：黑 = 胶带保留，白 = 裁掉；图片竖向对应胶带宽度方向。
 // 图只决定齿形，裁切深浅由 depth（相对胶带宽度的比例）控制，与图片宽度无关。
+// rot180：左端除了左右镜像，再把贴图上下翻转（等于旋转 180°）。
 // 文件缺失时自动退回代码生成的形状，不会报错。
 export const END_MASKS = {
-  wave: { path: 'assets/ends/wave.png', depth: 0.05 },
-  tear: { path: 'assets/ends/tear.png', depth: 0.11 },
+  wave: { path: 'assets/ends/wave.png', depth: 0.05, rot180: false },
+  tear: { path: 'assets/ends/tear.png', depth: 0.11, rot180: true },
 };
 
 export const FOLD_STYLES = {

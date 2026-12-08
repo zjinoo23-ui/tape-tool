@@ -98,7 +98,13 @@ function extractEndProfile(img) {
 export async function loadEndMasks(list) {
   await Promise.all(Object.keys(list).map(async key => {
     const img = await loadImage(list[key].path);
-    if (img) endMasks.set(key, { profile: extractEndProfile(img), depth: list[key].depth });
+    if (img) {
+      endMasks.set(key, {
+        profile: extractEndProfile(img),
+        depth: list[key].depth,
+        rot180: !!list[key].rot180,
+      });
+    }
   }));
   return endMasks;
 }

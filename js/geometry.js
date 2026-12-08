@@ -129,13 +129,15 @@ export function buildTape(opts) {
   }
 
   // 左端从下往上走，用贴图时取样要反过来（1 - d），
-  // 两端才是同一张图的左右镜像、上下位置一一对应；纯代码生成的保持原样。
+  // 两端才是同一张图的左右镜像、上下位置一一对应；
+  // rot180 的素材（手撕）再多翻一次上下，等于把右端旋转 180°。
   const leftEnd = [];
   for (let i = 0; i <= N; i++) {
     const d = i / N;
     const bx = first.bot.x + (first.top.x - first.bot.x) * d;
     const by = first.bot.y + (first.top.y - first.bot.y) * d;
-    const off = endOffset(endLeft, endLeftMask ? 1 - d : d, widthPx, seed + 2, endLeftMask);
+    const leftD = endLeftMask ? (endLeftMask.rot180 ? d : 1 - d) : d;
+    const off = endOffset(endLeft, leftD, widthPx, seed + 2, endLeftMask);
     leftEnd.push({ x: bx - first.tR.x * off, y: by - first.tR.y * off });
   }
 
