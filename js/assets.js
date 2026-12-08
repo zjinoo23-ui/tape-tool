@@ -47,6 +47,66 @@ export function getFolds() {
   return folds;
 }
 
+// ---- 端头贴图：从黑白图里只取「剪口那条曲线」 ----
+// 约定：黑 = 胶带保留，白 = 裁掉；竖向对应胶带宽度方向。
+// 每行只记录黑白交界的位置，所以图片宽度、左右留白都不影响结果，
+// 广度（裁切深浅）由 config 里的 depth 控制。
+const endMasks = new Map();
+
+function extractEndProfile(img) {
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data;
+
+  const SAMPLES = 256;
+  const xs = new Float32Array(SAMPLES);
+  for (let i = 0; i < SAMPLES; i++) {
+    const y = Math.round((i / (SAMPLES - 1)) * (h - 1));
+    const row = y * w * 4;
+    let x = w; // 整行没有白点：胶带铺到最右，算作不裁
+    for (let cx = 0; cx < w; cx++) {
+      const o = row + cx * 4;
+      if (px[o] * 0.299 + px[o + 1] * 0.587 + px[o + 2] * 0.114 > 128) {
+        x = cx;
+        break;
+      }
+    }
+    xs[i] = x;
+  }
+
+  let min = Infinity;
+  let max = -Infinity;
+  for (const x of xs) {
+    if (x < min) min = x;
+    if (x > max) max = x;
+  }
+  const range = Math.max(1, max - min);
+
+  // 归一化成「裁切深度」：0 = 齿尖齐平（不裁），1 = 裁到最深
+  const profile = new Float32Array(SAMPLES);
+  for (let i = 0; i < SAMPLES; i++) {
+    profile[i] = Math.min(1, Math.max(0, (max - xs[i]) / range));
+  }
+  return profile;
+}
+
+export async function loadEndMasks(list) {
+  await Promise.all(Object.keys(list).map(async key => {
+    const img = await loadImage(list[key].path);
+    if (img) endMasks.set(key, { profile: extractEndProfile(img), depth: list[key].depth });
+  }));
+  return endMasks;
+}
+
+export function getEndMasks() {
+  return endMasks;
+}
+
 // 纹理缩到 1×1 取均色：用作裁剪区的兜底底色、折痕明度归一化的基准（结果缓存在纹理对象上）
 export function textureBaseColor(texture) {
   if (texture._baseColor) return texture._baseColor;

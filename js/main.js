@@ -1,7 +1,7 @@
 // main.js —— 入口：参数面板接线 + 预览与导出
 
-import { VERSION, CANVAS, PX_PER_CM, LENGTH, OPACITY, WIDTHS, TEXTURES, SEED, BUMP_STYLES, FOLD_TEXTURES } from './config.js';
-import { loadTextures, loadFolds, getFolds } from './assets.js';
+import { VERSION, CANVAS, PX_PER_CM, LENGTH, OPACITY, WIDTHS, TEXTURES, SEED, BUMP_STYLES, FOLD_TEXTURES, END_MASKS } from './config.js';
+import { loadTextures, loadFolds, getFolds, loadEndMasks, getEndMasks } from './assets.js';
 import { renderTape } from './renderer.js';
 import { cropToContent } from './export.js';
 import { saveImage } from './platform.js';
@@ -128,6 +128,9 @@ function render() {
 
   const lengthPx = state.lengthCm * PX_PER_CM;
 
+  // 端头贴图：只有非「直边」的样式才有对应贴图，没有就退回代码生成的形状
+  const endMasks = getEndMasks();
+
   // 每次生成换折痕种子：两次不出一样的褶；素材横向切片位置也随机
   const creaseSeed = (Math.random() * 0xffffffff) >>> 0;
   const folds = getFolds();
@@ -137,6 +140,8 @@ function render() {
     widthPx: WIDTHS[state.width].px,
     endLeft: state.endLeft,
     endRight: state.endRight,
+    endLeftMask: endMasks.get(state.endLeft) || null,
+    endRightMask: endMasks.get(state.endRight) || null,
     tiltDeg: 0, // 倾斜角功能已移除，胶带保持水平
     opacity: state.opacity,
     bump: BUMP_STYLES[state.bump],
@@ -233,6 +238,7 @@ window.addEventListener('resize', () => {
     return;
   }
   await loadFolds(FOLD_TEXTURES);
+  await loadEndMasks(END_MASKS);
   textureCard = initTextureCard({ onChange: scheduleRender });
   lengthSlider.min = String(LENGTH.min);
   lengthSlider.max = String(LENGTH.max);

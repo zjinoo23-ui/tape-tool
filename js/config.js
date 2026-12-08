@@ -29,6 +29,15 @@ export const END_STYLES = {
   tear: '手撕边',
 };
 
+// 端头贴图：非「直边」的端头各用一张黑白图来决定剪口形状。
+// 约定：黑 = 胶带保留，白 = 裁掉；图片竖向对应胶带宽度方向。
+// 图只决定齿形，裁切深浅由 depth（相对胶带宽度的比例）控制，与图片宽度无关。
+// 文件缺失时自动退回代码生成的形状，不会报错。
+export const END_MASKS = {
+  wave: { path: 'assets/ends/wave.png', depth: 0.05 },
+  tear: { path: 'assets/ends/tear.png', depth: 0.11 },
+};
+
 export const FOLD_STYLES = {
   smooth: '平滑',
   light: '轻皱',

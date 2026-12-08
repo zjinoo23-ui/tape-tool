@@ -6,8 +6,13 @@
 export const DEG = Math.PI / 180;
 
 // 端头轮廓：d 是「从上边缘到下边缘」的比例，返回端面沿路径方向的偏移量
-function endOffset(style, d, w, salt) {
+function endOffset(style, d, w, salt, mask) {
   if (style === 'straight') return 0;
+  if (mask) {
+    // 贴图驱动：profile 是 0~1 的裁切深度（0 = 齿尖齐平，1 = 裁到最深）。
+    // 取负值表示往胶带内部收，收掉的那块就是剪口。
+    return -maskDepthAt(mask.profile, d) * w * mask.depth;
+  }
   if (style === 'wave') {
     // 零振幅收在两端，和上下边缘自然接上；3.5 个波峰，像锯齿波浪剪
     return 0.045 * w * Math.sin(d * Math.PI * 7);
@@ -16,6 +21,14 @@ function endOffset(style, d, w, salt) {
   const env = Math.sin(Math.PI * d);
   const r = hash(d * 6.3 + salt);
   return w * 0.11 * env * (0.3 + 0.7 * r);
+}
+
+// 在贴图曲线上按比例线性取样
+function maskDepthAt(profile, d) {
+  const n = profile.length - 1;
+  const f = Math.max(0, Math.min(1, d)) * n;
+  const i = Math.min(n - 1, Math.floor(f));
+  return profile[i] + (profile[i + 1] - profile[i]) * (f - i);
 }
 
 function hash(x) {
@@ -30,6 +43,8 @@ function hash(x) {
  * @param {number} opts.lengthPx 胶带长度（像素）
  * @param {string} opts.endLeft 左端样式
  * @param {string} opts.endRight 右端样式
+ * @param {object} [opts.endLeftMask] 左端贴图 { profile, depth }
+ * @param {object} [opts.endRightMask] 右端贴图 { profile, depth }
  * @param {number} opts.tiltDeg 倾斜角（度）
  * @param {number} opts.centerX 画布中心 x
  * @param {number} opts.centerY 画布中心 y
@@ -38,6 +53,7 @@ function hash(x) {
 export function buildTape(opts) {
   const {
     widthPx, lengthPx, endLeft, endRight, tiltDeg,
+    endLeftMask = null, endRightMask = null,
     centerX, centerY, seed = 0, step = 16,
   } = opts;
 
@@ -97,7 +113,9 @@ export function buildTape(opts) {
   }
 
   // ---- 端头轮廓 ----
-  const N = 24;
+  // 用贴图时端头采样加密：剪口细节多，太稀会变成粗糙的折线；
+  // 纯代码生成的那几种保持原来的密度，观感不变。
+  const N = (endLeftMask || endRightMask) ? 96 : 24;
   const first = cols[0];
   const last = cols[cols.length - 1];
 
@@ -106,16 +124,18 @@ export function buildTape(opts) {
     const d = i / N;
     const bx = last.top.x + (last.bot.x - last.top.x) * d;
     const by = last.top.y + (last.bot.y - last.top.y) * d;
-    const off = endOffset(endRight, d, widthPx, seed + 1);
+    const off = endOffset(endRight, d, widthPx, seed + 1, endRightMask);
     rightEnd.push({ x: bx + last.tR.x * off, y: by + last.tR.y * off });
   }
 
+  // 左端从下往上走，用贴图时取样要反过来（1 - d），
+  // 两端才是同一张图的左右镜像、上下位置一一对应；纯代码生成的保持原样。
   const leftEnd = [];
   for (let i = 0; i <= N; i++) {
     const d = i / N;
     const bx = first.bot.x + (first.top.x - first.bot.x) * d;
     const by = first.bot.y + (first.top.y - first.bot.y) * d;
-    const off = endOffset(endLeft, d, widthPx, seed + 2);
+    const off = endOffset(endLeft, endLeftMask ? 1 - d : d, widthPx, seed + 2, endLeftMask);
     leftEnd.push({ x: bx - first.tR.x * off, y: by - first.tR.y * off });
   }
 
