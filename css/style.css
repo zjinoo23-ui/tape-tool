@@ -2,7 +2,46 @@
    胶带素材 · Tape Studio
    视觉沿用 collage-text-tool 的「纸片化界面」规范：
    米纸底 + 1px 纸边 + 4px 投影，砖红作强调色
+   字体同源：SourceHanSerifCN（思源宋体）做 UI 正文，
+            SmileySans 做标题，Anton 做英文副标题
    ============================================================ */
+
+/* ===== 字体：从拼贴工具同源提取的 woff2 ===== */
+@font-face {
+  font-family: 'SourceHanSerifCN-Regular-1';
+  src: url('../assets/fonts/SourceHanSerifCN-Regular-1.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'SourceHanSerifCN-Heavy-4';
+  src: url('../assets/fonts/SourceHanSerifCN-Heavy-4.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'SourceHanSerifCN-Heavy-4';
+  src: url('../assets/fonts/SourceHanSerifCN-Heavy-4.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'SmileySans-Oblique-2';
+  src: url('../assets/fonts/SmileySans-Oblique-2.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Anton-Regular';
+  src: url('../assets/fonts/Anton-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
 button,
 label {
@@ -30,9 +69,11 @@ label {
   /* 投影 */
   --shadow: rgba(0, 0, 0, 0.18);
 
-  /* 字体：使用系统衬线，不引入字体文件 */
-  --font-ui: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif;
-  --font-ui-heavy: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif;
+  /* 字体：与拼贴工具同源，不做系统字体回退 */
+  --font-ui: 'SourceHanSerifCN-Regular-1';
+  --font-ui-heavy: 'SourceHanSerifCN-Heavy-4';
+  --font-title: 'SmileySans-Oblique-2';
+  --font-title-en: 'Anton-Regular';
 }
 
 /* ===== Reset & Base ===== */
@@ -77,11 +118,18 @@ button, input {
   position: absolute;
   top: 16px;
   right: calc(16px + env(safe-area-inset-right));
+  font-family: var(--font-ui);
   font-size: 11px;
   line-height: 1;
   letter-spacing: 0.05em;
   color: rgba(38, 38, 31, 0.45);
   user-select: none;
+}
+
+@media (hover: hover) {
+  .app-version:hover {
+    color: #6B5D4F;
+  }
 }
 
 /* ===== 页眉 ===== */
@@ -102,23 +150,24 @@ button, input {
 }
 
 .app-title {
-  font-family: var(--font-ui-heavy);
-  font-size: 44px;
-  font-weight: 700;
+  font-family: var(--font-title);
+  font-size: 48px;
+  font-weight: 400;
   line-height: 1.1;
-  letter-spacing: 6px;
+  letter-spacing: 2px;
   color: var(--ink);
-  text-indent: 6px;
+  text-indent: 2px;
 }
 
 .app-subtitle {
-  font-size: 15px;
+  font-family: var(--font-title-en);
+  font-size: 23px;
   font-weight: 400;
   line-height: 1.2;
-  letter-spacing: 0.32em;
-  color: rgba(38, 38, 31, 0.55);
+  letter-spacing: 0.17em;
+  color: var(--ink);
   text-transform: uppercase;
-  text-indent: 0.32em;
+  text-indent: 0.17em;
 }
 
 .app-main {
@@ -138,10 +187,19 @@ button, input {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   margin: 0 auto 24px;
+  font-family: var(--font-ui);
   font-size: 12px;
   line-height: 1;
   color: rgba(0, 0, 0, 0.5);
+}
+
+.footer-logo {
+  display: block;
+  /* 图标内「小红书」字形约占整图高度的 29.5%，放大到字形高度 = 12px（与文字等高）后缩到 75% */
+  height: 30.5px;
+  width: auto;
 }
 
 /* ===== 预览区 ===== */
@@ -361,6 +419,45 @@ button, input {
   color: var(--ink);
 }
 
+/* ===== 试试手气：与拼贴工具「上传图片」同款 ===== */
+.lucky-btn {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: #EFE7D3;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid rgba(38, 38, 31, 0.12);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px var(--shadow);
+  cursor: pointer;
+  transition: background-color 0.16s, box-shadow 0.16s;
+}
+
+.lucky-btn:hover {
+  background: #F7F0DE;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+}
+
+.lucky-btn:active {
+  background: #E3D8BE;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.lucky-btn:focus-visible {
+  outline: 2px solid var(--brick);
+  outline-offset: 2px;
+}
+
 /* ===== 纹理卡片：主题滚轮（横向、无限循环、居中吸附） ===== */
 .theme-tabs {
   position: relative;
@@ -439,6 +536,7 @@ button, input {
   border-color: var(--brick);
   background: var(--brick);
   color: var(--paper-light);
+  font-family: var(--font-ui-heavy);
   font-weight: 700;
 }
 
@@ -526,6 +624,7 @@ button, input {
 
 .motif-item.active .texture-name {
   color: var(--ink);
+  font-family: var(--font-ui-heavy);
   font-weight: 700;
 }
 
@@ -585,6 +684,7 @@ button, input {
 
 .palette-item.active .palette-name {
   color: var(--ink);
+  font-family: var(--font-ui-heavy);
   font-weight: 700;
 }
 
@@ -618,6 +718,7 @@ button, input {
 }
 
 .hex-label {
+  font-family: var(--font-ui-heavy);
   font-size: 12px;
   font-weight: 700;
   color: rgba(38, 38, 31, 0.6);
@@ -703,6 +804,7 @@ button, input {
 .seg-btn.active {
   background: transparent;
   color: var(--paper-light);
+  font-family: var(--font-ui-heavy);
   font-weight: 700;
 }
 
@@ -767,6 +869,7 @@ button, input {
   border-color: var(--brick);
   background: var(--brick);
   color: var(--paper-light);
+  font-family: var(--font-ui-heavy);
   font-weight: 700;
 }
 
@@ -1051,13 +1154,11 @@ button, input {
   }
 
   .app-title {
-    font-size: 34px;
-    letter-spacing: 4px;
-    text-indent: 4px;
+    font-size: 36px;
   }
 
   .app-subtitle {
-    font-size: 13px;
+    font-size: 17px;
   }
 
   .preview-sheet {
@@ -1087,7 +1188,6 @@ button, input {
 
   .seg-btn {
     min-height: 44px;
-    font-size: 14px;
   }
 
   .chip {

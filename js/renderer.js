@@ -142,13 +142,15 @@ function drawEndLiftShadow(ctx, tape, path) {
   }
 }
 
-// ---- 表面光影：只留上缘一点点迎光提亮；底部暗带已取消（读成脏影） ----
+// ---- 表面光影：只在最上缘留一丝迎光。
+// 白色叠加会整体提亮、降低饱和度，实测 0.20 的顶光会让平均色偏 +12（G/B 通道）。
+// 要保证「导出色值 = 用户选的颜色」，这里必须压到很小（约 +1~2 的影响）。
 function drawSurfaceShading(ctx, tape) {
   const mid = tape.cols[Math.floor(tape.cols.length / 2)] || tape.cols[0];
   const g = ctx.createLinearGradient(mid.top.x, mid.top.y, mid.bot.x, mid.bot.y);
-  g.addColorStop(0, 'rgba(255, 255, 255, 0.20)');
-  g.addColorStop(0.16, 'rgba(255, 255, 255, 0.07)');
-  g.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+  g.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+  g.addColorStop(0.08, 'rgba(255, 255, 255, 0.03)');
+  g.addColorStop(0.4, 'rgba(255, 255, 255, 0)');
   g.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -165,7 +167,8 @@ function drawEndLiftLight(ctx, tape) {
     const to = cols.find(c => Math.abs(c.s - from.s) >= tape.total * 0.06) || from;
     const g = ctx.createLinearGradient(from.top.x + (from.bot.x - from.top.x) * 0.5, from.top.y + (from.bot.y - from.top.y) * 0.5,
       to.top.x + (to.bot.x - to.top.x) * 0.5, to.top.y + (to.bot.y - to.top.y) * 0.5);
-    g.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+    // 端头迎光也压得很小，同样避免拉起整体色值
+    g.addColorStop(0, 'rgba(255, 255, 255, 0.03)');
     g.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -416,46 +419,46 @@ function drawBump(ctx, tape, bump, texture, crease) {
   for (let i = 1; i < pts.length; i++) raised.lineTo(pts[i].x, pts[i].y);
   raised.closePath();
 
-  // 1) 接触影：柔和地朝右下溢出
+  // 1) 接触影：柔和地朝右下溢出（偏移加大，凸起才真像被顶起来）
   ctx.save();
   if (supportsFilter) {
-    ctx.filter = 'blur(7px)';
-    ctx.fillStyle = 'rgba(42, 34, 23, 0.10)';
-    ctx.translate(2, 2.5);
+    ctx.filter = 'blur(10px)';
+    ctx.fillStyle = 'rgba(42, 34, 23, 0.22)';
+    ctx.translate(4.5, 5.5);
     ctx.fill(raised);
     ctx.filter = 'none';
   } else {
-    ctx.shadowColor = 'rgba(42, 34, 23, 0.10)';
-    ctx.shadowBlur = 7;
-    ctx.shadowOffsetX = 2;
-    ctx.shadowOffsetY = 2.5;
+    ctx.shadowColor = 'rgba(42, 34, 23, 0.22)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = 4.5;
+    ctx.shadowOffsetY = 5.5;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.001)';
     ctx.fill(raised);
   }
   ctx.restore();
 
   // 2) 凸起面：同纸同色，原样重铺纹理与折痕（重铺是为了盖住落影内缘），
-  //    再平铺 0.05 白——只比周围亮 2~3 级灰度，不要渐变。
+  //    再平铺一层很淡的白——只做「略微迎光」，重点交给落影和接缝。
   //    折痕必须一起重铺：否则凸起面会把已经画过的折痕整片盖掉，凹凸和褶皱不能同时出现。
   ctx.save();
   ctx.clip(raised);
   drawMeshTexture(ctx, tape, texture);
   drawCreases(ctx, tape, crease, texture);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.restore();
 
-  // 3) 接缝 AO：轮廓内侧约 1.5px 的窄暗带，若隐若现，不形成明显一圈线
+  // 3) 接缝 AO：轮廓内侧的窄暗带，强调凸起面和胶带的落差
   ctx.save();
   ctx.clip(raised);
-  if (supportsFilter) ctx.filter = 'blur(2px)';
-  ctx.strokeStyle = 'rgba(52, 42, 30, 0.10)';
-  ctx.lineWidth = 3;
+  if (supportsFilter) ctx.filter = 'blur(2.5px)';
+  ctx.strokeStyle = 'rgba(52, 42, 30, 0.28)';
+  ctx.lineWidth = 4;
   ctx.lineJoin = 'round';
   ctx.stroke(raised);
   ctx.restore();
 
-  // 4) 侧壁：只在右下侧 1px 暗带（alpha 0.12），左上侧不加任何东西
+  // 4) 侧壁：只在右下侧暗带（alpha 0.20），左上侧不加任何东西
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const p of pts) {
     if (p.x < x0) x0 = p.x;
@@ -464,6 +467,6 @@ function drawBump(ctx, tape, bump, texture, crease) {
     if (p.y > y1) y1 = p.y;
   }
   directionalBand(ctx, raised, { x0, y0, x1, y1 }, {
-    width: 2, color: 'rgba(48, 38, 26, 0.12)', blur: 2, flip: false,
+    width: 3, color: 'rgba(48, 38, 26, 0.20)', blur: 2, flip: false,
   });
 }

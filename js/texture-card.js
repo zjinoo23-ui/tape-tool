@@ -53,7 +53,7 @@ export function initTextureCard({ onChange }) {
   const hexPreview = document.getElementById('hexPreview');
 
   const state = {
-    theme: 'real',
+    theme: 'geo',
     textureKey: 'packing',
     paletteKey: PALETTES[0].key,
     motifKey: '01',
@@ -173,7 +173,13 @@ export function initTextureCard({ onChange }) {
     syncGroupUI();
     ensurePatternSet();
     buildMotifWall();
-    onChange();
+    // 新图案还在解码时不重绘：否则先画一张过渡图、解码完又换一张，看着就是闪
+    if (!patternPending()) onChange();
+  }
+
+  // 纹样组的目标图案是否还没就绪
+  function patternPending() {
+    return themeOf(state.theme).group === 'pattern' && !currentPatternSet();
   }
 
   // 纹样组：图案按需加载，加载完再补图标墙
@@ -201,12 +207,12 @@ export function initTextureCard({ onChange }) {
     return patternTheme === state.theme && patternPalette === state.paletteKey ? patternSet : null;
   }
 
-  function applyTheme(key, { center = false, smooth = false, defer = false } = {}) {
+  function applyTheme(key, { center = false, smooth = false, defer = false, force = false } = {}) {
     const changed = key !== state.theme;
     state.theme = key;
     if (center) centerTab(key, smooth);
     else if (!snapping) highlightCentered();
-    if (!changed) return;
+    if (!changed && !force) return;
     // 滚轮还在动时先不重建图标墙、不触发预览渲染，避免动画中间掉帧
     clearTimeout(commitTimer);
     if (smooth || defer) commitTimer = setTimeout(commitTheme, 360);
@@ -279,12 +285,20 @@ export function initTextureCard({ onChange }) {
 
   // ===== 图标墙：3×3，真实胶带组放 9 种纹理，纹样组放当前配色的 9 个图案 =====
   function buildMotifWall() {
-    motifWall.innerHTML = '';
     const theme = themeOf(state.theme);
-    if (theme.group === 'solid') return;
+    if (theme.group === 'solid') {
+      motifWall.innerHTML = '';
+      return;
+    }
 
     const isReal = theme.group === 'real';
-    const icons = isReal ? getTextures() : (currentPatternSet() || []);
+    const icons = isReal ? getTextures() : currentPatternSet();
+
+    // 纹样组的新一套还没解码完：先保留上一套图标不动，
+    // 否则会先闪一版 9 个空占位，等解码完再补上。
+    if (!icons || !icons.length) return;
+
+    motifWall.innerHTML = '';
     const activeKey = isReal ? state.textureKey : state.motifKey;
 
     for (let i = 0; i < 9; i++) {
@@ -355,7 +369,7 @@ export function initTextureCard({ onChange }) {
         paletteRow.querySelectorAll('.palette-item').forEach(el => el.classList.remove('active'));
         btn.classList.add('active');
         ensurePatternSet();
-        onChange();
+        if (!patternPending()) onChange();
       });
       paletteRow.appendChild(btn);
     }
@@ -492,19 +506,33 @@ export function initTextureCard({ onChange }) {
   }
 
   // ===== 对外：当前渲染用的纹理源 =====
+  // lastSource：上一次真正交出去的图案。新图案还在解码时原样退回它，
+  // 保证等待期间预览完全不变，不会先冒出一张过渡图再闪成目标图
+  let lastSource = null;
+
   function getSource() {
     const group = themeOf(state.theme).group;
-    if (group === 'solid') return solidTexture(state.color);
+    if (group === 'solid') return solidTexture(state.color, true);
     if (group === 'real') return getTexture(state.textureKey);
     // 纹样组：图案素材还没加载完时先用底色兜底，加载完会自动重绘
     const set = currentPatternSet();
     const motif = set && set.find(m => m.key === state.motifKey);
-    if (motif) return { key: 'pattern:' + state.theme, name: motif.key, image: motif.image, motifAlpha: motif.motifAlpha };
+    if (motif) {
+      lastSource = { key: 'pattern:' + state.theme, name: motif.key, image: motif.image, motifAlpha: motif.motifAlpha };
+      return lastSource;
+    }
+    // 新的一套还在解码：原样退回上一张纹理，预览保持不变
+    const prev = lastSource;
+    if (prev) return prev;
     const p = PALETTES.find(pl => pl.key === state.paletteKey) || PALETTES[0];
     return solidTexture(p.base);
   }
 
-  // 初始化
+  // ===== 主题滚轮初始化 =====
+  // 关键：这里不调 centerTab（centerTab 会先 snapping=false、再触发 scroll、最后 140ms 后
+  // snapToNearest 里判断 scroll 位置算不准的话，会把 state.theme 又改回去）。
+  // 改为手动：先 measure 拿到布局，再直接滚到第二份 geo、set active、commitTheme。
+  // 期间屏蔽 snap 一段时间，防止任何 scroll 事件和 resize 覆盖。
   buildPaletteRow();
   buildMotifWall();
   syncGroupUI();
@@ -512,12 +540,39 @@ export function initTextureCard({ onChange }) {
   hexPreview.style.background = state.color;
   requestAnimationFrame(() => {
     measureTabs();
-    tabsTrack.scrollLeft = copyWidth + viewWidth / 2;
-    centerTab(state.theme, false);
+    const tabs = [...tabsTrack.querySelectorAll('.theme-tab')];
+    const n = TAPE_THEMES.length;
+    const geoTab = tabs[n];
+    if (geoTab) {
+      snapping = true;
+      tabsTrack.scrollLeft = geoTab.offsetLeft + geoTab.offsetWidth / 2 - viewWidth / 2;
+      setActiveTab(geoTab);
+      setTimeout(() => { snapping = false; }, 1500);
+    }
+    commitTheme();
   });
+
+  // ===== 试试手气：随机一套纹理（不含纯色组） =====
+  // 纹样组还要随机图案编号和配色；长度、宽度、透明度、凹凸这些一概不动
+  function randomize() {
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const theme = pick(TAPE_THEMES.filter(t => t.group !== 'solid'));
+    if (theme.group === 'real') {
+      const list = getTextures();
+      if (list.length) state.textureKey = pick(list).key;
+    } else {
+      state.motifKey = String(1 + Math.floor(Math.random() * 9)).padStart(2, '0');
+      state.paletteKey = pick(PALETTES).key;
+    }
+    buildPaletteRow();   // 刷新配色行的选中态
+    applyTheme(theme.key, { center: true, force: true });
+  }
 
   return {
     getSource,
+    randomize,
+    // 图案解码中：调用方应跳过重绘，等 loaded 后那一次统一更新
+    isPending: patternPending,
     // 导出文件名用的短标签
     fileTag() {
       const group = themeOf(state.theme).group;

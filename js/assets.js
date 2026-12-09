@@ -8,7 +8,11 @@ const images = [];
 function loadImage(path) {
   return new Promise(resolve => {
     const img = new Image();
-    img.onload = () => resolve(img);
+    // 解码完再交出：否则首次绘制时浏览器还要解码，会出现「先空一帧再补上」
+    img.onload = () => {
+      if (img.decode) img.decode().then(() => resolve(img), () => resolve(img));
+      else resolve(img);
+    };
     img.onerror = () => resolve(null);
     img.src = path;
   });
@@ -127,19 +131,52 @@ export function textureBaseColor(texture) {
 }
 
 // ---- 纯色 / 配色底色的合成纹理 ----
-// 256×256 纯色画布，按颜色缓存；与其他纹理走同一条贴图管线
+// 纯色不是一块死色块：叠一层中性灰纸纹再上机，纹理均值严格等于中性，
+// 所以乘上去只改明暗细节、不改平均色值（导出图的平均色 = 用户选的 hex）。
 const solidCache = new Map();
-export function solidTexture(hex) {
-  let t = solidCache.get(hex);
-  if (t) return t;
+let grainData = null;   // 纸纹像素（灰度，均值 128）
+let grainSize = 256;
+
+export async function loadGrain(path) {
+  const img = await loadImage(path);
+  if (!img) return null;
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const g = c.getContext('2d');
+  grainSize = img.naturalWidth || img.width;
+  c.width = grainSize;
+  c.height = img.naturalHeight || img.height;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  grainData = g.getImageData(0, 0, c.width, c.height).data;
+  return img;
+}
+
+export function solidTexture(hex, withGrain) {
+  const cacheKey = withGrain ? 'grain:' + hex : 'flat:' + hex;
+  let t = solidCache.get(cacheKey);
+  if (t) return t;
+  const S = grainSize;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const g = c.getContext('2d', { willReadFrequently: true });
   g.fillStyle = hex;
-  g.fillRect(0, 0, 256, 256);
+  g.fillRect(0, 0, S, S);
+
+  if (withGrain && grainData) {
+    const img = g.getImageData(0, 0, S, S);
+    const px = img.data;
+    for (let i = 0; i < px.length; i += 4) {
+      // k 的均值 = 1（因为纸纹均值 = 128），保证平均色不变
+      const k = grainData[i] / 128;
+      px[i] = Math.min(255, px[i] * k);
+      px[i + 1] = Math.min(255, px[i + 1] * k);
+      px[i + 2] = Math.min(255, px[i + 2] * k);
+    }
+    g.putImageData(img, 0, 0);
+  }
+
   t = { key: 'solid:' + hex, name: hex, image: c };
-  solidCache.set(hex, t);
+  solidCache.set(cacheKey, t);
   return t;
 }
 

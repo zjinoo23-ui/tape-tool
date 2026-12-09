@@ -1,7 +1,7 @@
 // config.js —— 常量、素材清单与默认参数
 // 版本号：后续升级只改这一处
 
-export const VERSION = 'v0.9.0';
+export const VERSION = 'v0.5.0';
 
 // 渲染画布（导出时按内容边缘再裁剪，这里的边距只影响取景）
 export const CANVAS = { w: 1600, h: 1120 };
@@ -107,7 +107,7 @@ export const TEXTURES = [
   { key: 'packing',    name: '打包胶带', path: 'assets/textures/packing.png' },
   { key: 'duct',       name: '布基胶带', path: 'assets/textures/duct.png' },
   { key: 'masking',    name: '美纹纸',   path: 'assets/textures/masking.png' },
-  { key: 'film',       name: '透明薄膜', path: 'assets/textures/film.png' },
+  { key: 'film',       name: '电影胶片', path: 'assets/textures/film.png' },
   { key: 'electrical', name: '电工胶带', path: 'assets/textures/electrical.png' },
   { key: 'kraft',      name: '牛皮纸',   path: 'assets/textures/kraft.png' },
   { key: 'foil',       name: '铝箔胶带', path: 'assets/textures/foil.png' },

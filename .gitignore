@@ -22,4 +22,5 @@ node_modules/
 
 # 单文件构建产物 / 分享包：只本地交付，不进仓库
 tape-studio-single.html
+tape-tool-v*-单文件版.html
 .trae-html-share-packages/

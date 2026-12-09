@@ -1,7 +1,7 @@
 // main.js —— 入口：参数面板接线 + 预览与导出
 
 import { VERSION, CANVAS, PX_PER_CM, LENGTH, OPACITY, WIDTHS, TEXTURES, SEED, BUMP_STYLES, FOLD_TEXTURES, END_MASKS } from './config.js';
-import { loadTextures, loadFolds, getFolds, loadEndMasks, getEndMasks } from './assets.js';
+import { loadTextures, loadFolds, getFolds, loadEndMasks, getEndMasks, loadGrain } from './assets.js';
 import { renderTape } from './renderer.js';
 import { cropToContent } from './export.js';
 import { saveImage } from './platform.js';
@@ -29,8 +29,8 @@ const state = {
   lengthCm: LENGTH.value,
   width: 'normal',
   opacity: OPACITY.value / 100,
-  endLeft: 'wave',
-  endRight: 'wave',
+  endLeft: 'straight',
+  endRight: 'straight',
   fold: 'smooth',
   bump: 'none',
 };
@@ -79,6 +79,20 @@ document.querySelectorAll('.chip-group[data-chip]').forEach(group => {
   });
 });
 
+// ---- 试试手气：随机纹理 + 随机端头 + 随机折痕，其余保持不动 ----
+// 端头和折痕直接复用手动点击的路径，UI 选中态和 state 一起更新
+document.getElementById('luckyBtn').addEventListener('click', () => {
+  if (!textureCard) return;
+  textureCard.randomize();
+  const pickOne = selector => {
+    const btns = [...document.querySelectorAll(selector)];
+    if (btns.length) btns[Math.floor(Math.random() * btns.length)].click();
+  };
+  pickOne('.segmented-control[data-seg="endLeft"] .seg-btn');
+  pickOne('.segmented-control[data-seg="endRight"] .seg-btn');
+  pickOne('.chip-group[data-chip="fold"] .chip');
+});
+
 // ---- 滑块 ----
 function syncSliderFill(el) {
   const min = Number(el.min) || 0;
@@ -123,6 +137,8 @@ document.querySelectorAll('.card-title').forEach(btn => {
 
 // ---- 渲染 ----
 function render() {
+  // 新图案还在解码：这次不画，等加载完成后统一画一次，避免中途闪过渡图
+  if (textureCard && textureCard.isPending && textureCard.isPending()) return;
   const texture = textureCard && textureCard.getSource();
   if (!texture) return;
 
@@ -239,6 +255,7 @@ window.addEventListener('resize', () => {
   }
   await loadFolds(FOLD_TEXTURES);
   await loadEndMasks(END_MASKS);
+  await loadGrain('assets/textures/grain.png');
   textureCard = initTextureCard({ onChange: scheduleRender });
   lengthSlider.min = String(LENGTH.min);
   lengthSlider.max = String(LENGTH.max);
