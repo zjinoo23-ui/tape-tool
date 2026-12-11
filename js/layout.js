@@ -1,11 +1,10 @@
 // layout.js —— 版面（整版）：参数快照、容量计算、缩略预览、整版导出
 // 快照存的是「加入那一刻的完整参数」，之后改参数不会影响已加入的那些。
 
-import { WIDTHS, PX_PER_CM, BUMP_STYLES, SEED, PALETTES } from './config.js';
+import { WIDTHS, PX_PER_CM, BUMP_STYLES, SEED, PALETTES, TEXTURES } from './config.js';
 import { getTexture, getFolds, getEndMasks, loadPatternSet, solidTexture } from './assets.js';
 import { renderTape } from './renderer.js';
-import { saveImage, canSaveToAlbum } from './platform.js';
-import { canvasToPdf, downloadBlob } from './pdf.js';
+import { saveImage, canSaveToAlbum, downloadBlob } from './platform.js';
 
 const MARGIN_MM = 5;      // 可打印边距
 const GAP_MM = 3;         // 胶带间距
@@ -281,6 +280,8 @@ export function initLayout({ getSnapshot }) {
     const left = Math.max(0, mAdd.capacity - items.length);
     statusEl.textContent = '已放 ' + items.length + ' 根 · 还能放 ' + left + ' 根';
     addBtn.disabled = mAdd.capacity === 0 || items.length >= mAdd.capacity;
+    fillBtn.textContent = items.length ? '铺满・已选' + items.length + '条' : '铺满・本主题';
+    fillBtn.disabled = mAdd.capacity === 0 || items.length >= mAdd.capacity;
     clearBtn.hidden = items.length === 0;
 
     if (selected >= items.length) selected = -1;
@@ -390,7 +391,31 @@ export function initLayout({ getSnapshot }) {
     renderPreview();
   });
 
-  // 铺满：按容量补满，图案与配色按顺序轮换
+  // 铺满：没加入过就用「本主题」的图案轮换，有已选的就按已选顺序循环
+  function themeVariants(snap) {
+    const t = snap.texture;
+    const list = [];
+    if (t.group === 'pattern') {
+      const start = Number(t.motifKey) || 1;
+      for (let n = 0; n < 9; n++) {
+        const v = cloneSnap(snap);
+        v.texture.motifKey = String(((start - 1 + n) % 9) + 1).padStart(2, '0');
+        list.push(v);
+      }
+    } else if (t.group === 'real') {
+      const keys = TEXTURES.map(x => x.key);
+      const start = Math.max(0, keys.indexOf(t.textureKey));
+      for (let n = 0; n < keys.length; n++) {
+        const v = cloneSnap(snap);
+        v.texture.textureKey = keys[(start + n) % keys.length];
+        list.push(v);
+      }
+    } else {
+      list.push(snap);
+    }
+    return list;
+  }
+
   fillBtn.addEventListener('click', () => {
     const m = measure(items, getSnapshot());
     if (!m.capacity) {
@@ -402,18 +427,7 @@ export function initLayout({ getSnapshot }) {
       return;
     }
 
-    let base = items.length ? items.slice() : [cloneSnap(getSnapshot())];
-    // 只有一种时按图案编号轮换，避免整页同款
-    if (base.length === 1 && base[0].texture.group === 'pattern') {
-      const start = Number(base[0].texture.motifKey) || 1;
-      const variants = [];
-      for (let n = 0; n < 9; n++) {
-        const v = cloneSnap(base[0]);
-        v.texture.motifKey = String(((start - 1 + n) % 9) + 1).padStart(2, '0');
-        variants.push(v);
-      }
-      base = variants;
-    }
+    const base = items.length ? items.slice() : themeVariants(cloneSnap(getSnapshot()));
 
     let guard = 0;
     while (items.length < m.capacity && guard < 400) {
@@ -472,14 +486,18 @@ export function initLayout({ getSnapshot }) {
       }
 
       if (canSaveToAlbum()) {
-        // 手机端容器：整版图直接写相册（容器里没有可靠的 PDF 落地方式）
-        const ok = await saveImage(sheet, { type: 'image/jpeg', quality: 0.92 });
+        // 手机端容器：整版图直接写相册
+        const ok = await saveImage(sheet);
         if (ok) window.alert('已保存到相册');
         else toast('保存失败，请重试');
       } else {
-        // 浏览器：按物理尺寸 1:1 生成单页 PDF 并下载
-        const { blob } = canvasToPdf(sheet, m.paper.w, m.paper.h, 0.92);
-        downloadBlob(blob, 'tape-layout-' + m.paper.w + 'x' + m.paper.h + '.pdf');
+        // 浏览器：下载白底 PNG
+        const blob = await new Promise(resolve => {
+          if (sheet.toBlob) sheet.toBlob(resolve, 'image/png');
+          else resolve(null);
+        });
+        if (blob) downloadBlob(blob, 'tape-layout-' + m.paper.w + 'x' + m.paper.h + '.png');
+        else toast('导出失败，请重试');
       }
     } catch (err) {
       console.error(err);
@@ -494,7 +512,6 @@ export function initLayout({ getSnapshot }) {
   function openDrawer() {
     drawer.hidden = false;
     document.body.classList.add('modal-open');
-    exportBtn.textContent = canSaveToAlbum() ? '保存整版图' : '导出 PDF';
     selected = -1;
     renderPreview();
   }

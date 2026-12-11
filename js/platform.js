@@ -45,3 +45,15 @@ export async function saveImage(canvas, options) {
     return false;
   }
 }
+
+// 浏览器里触发下载（容器内不支持 a[download]，由调用方分支处理）
+export function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

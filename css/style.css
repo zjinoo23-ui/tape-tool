@@ -1002,7 +1002,8 @@ button, input {
   padding-bottom: calc(11px + env(safe-area-inset-bottom, 0px));
   background: rgba(244, 238, 223, 0.99);
   border-top: 1px solid rgba(37, 36, 27, 0.09);
-  box-shadow: 0 -6px 16px rgba(37, 36, 27, 0.06);
+  /* 投影与其它参数卡一致 */
+  box-shadow: 0 0 4px var(--shadow);
   border-radius: 12px;
 }
 
