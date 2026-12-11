@@ -189,7 +189,8 @@ def build_fonts():
 
 
 JS_ORDER = ['config.js', 'assets.js', 'geometry.js', 'creases.js',
-            'platform.js', 'export.js', 'renderer.js', 'texture-card.js', 'main.js']
+            'platform.js', 'export.js', 'renderer.js', 'texture-card.js',
+            'layout.js', 'main.js']
 
 
 def build_js():

@@ -7,7 +7,10 @@ import json
 import base64
 
 ROOT = r'd:\Scheme\tape-tool'
-OUT_NAME = 'tape-tool-v0.5.0-单文件版.html'
+import re as _re
+_ver = _re.search(r"VERSION\s*=\s*'([^']+)'",
+                  open(os.path.join(ROOT, 'js', 'config.js'), encoding='utf-8').read()).group(1)
+OUT_NAME = 'tape-tool-%s-单文件版.html' % _ver
 OUT = os.path.join(ROOT, OUT_NAME)
 
 MIME = {
@@ -47,7 +50,8 @@ css = re.sub(r'url\(([^)]+)\)', css_url_sub, css)
 # ---- 3. JS 合并：按依赖拓扑顺序，剥离 import，注入资源表 ----
 js_order = [
     'config.js', 'assets.js', 'geometry.js', 'creases.js',
-    'export.js', 'platform.js', 'renderer.js', 'texture-card.js', 'main.js',
+    'export.js', 'platform.js', 'renderer.js', 'texture-card.js',
+    'layout.js', 'main.js',
 ]
 parts = []
 for name in js_order:
