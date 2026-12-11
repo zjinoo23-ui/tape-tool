@@ -22,13 +22,19 @@ export function renderTape(ctx, W, H, params, texture) {
   path.closePath();
 
   const opacity = params.opacity == null ? 1 : params.opacity;
+  // 整版印刷按 300dpi 渲染时，绝对像素描边/模糊半径要跟着倍率放大，
+  // 否则高分辨率下会细成一根线、影子和厚度全消失
+  const k = params.pxScale || 1;
 
   // 影子也跟着透明度变淡：半透明胶带不该投出实心胶带那么重的影
-  ctx.save();
-  ctx.globalAlpha = opacity;
-  drawShadow(ctx, path);
-  drawEndLiftShadow(ctx, tape, path);
-  ctx.restore();
+  // shadow:false 用于整版印刷——投影是带透明度的黑像素，印在白纸上是一圈灰晕
+  if (params.shadow !== false) {
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    drawShadow(ctx, path, k);
+    drawEndLiftShadow(ctx, tape, path, k);
+    ctx.restore();
+  }
 
   // 胶带本体先画到离屏层，再整层按透明度合成。
   // 直接在主画布逐层画的话，半透明时纹理、光影、折痕会各自叠一次 alpha，
@@ -44,22 +50,22 @@ export function renderTape(ctx, W, H, params, texture) {
 
   lctx.save();
   lctx.clip(path);
-  drawMeshTexture(lctx, tape, texture);
+  drawMeshTexture(lctx, tape, texture, k);
   drawCreases(lctx, tape, params.crease, texture);
   drawSurfaceShading(lctx, tape);
   drawEndLiftLight(lctx, tape);
-  drawBump(lctx, tape, params.bump, texture, params.crease);
-  drawEdgeBevel(lctx, tape);
+  drawBump(lctx, tape, params.bump, texture, params.crease, k);
+  drawEdgeBevel(lctx, tape, k);
   lctx.restore();
 
   // 纹样组：透明度只作用在底色上，图案本身保持不透明
   const patternTape = !!texture.motifAlpha;
-  if (patternTape) applyMotifOpacity(lctx, tape, texture, opacity);
+  if (patternTape) applyMotifOpacity(lctx, tape, texture, opacity, k);
 
   // 外轮廓：只留一丝极淡的线，勒住边缘不脏
   lctx.save();
   lctx.strokeStyle = 'rgba(43, 35, 24, 0.09)';
-  lctx.lineWidth = 1;
+  lctx.lineWidth = k;
   lctx.stroke(path);
   lctx.restore();
 
@@ -74,21 +80,21 @@ export function renderTape(ctx, W, H, params, texture) {
 let layerCanvas = null;
 
 // ---- 投影：两层，远影大而淡 + 近影小而实，胶带才是「浮」而不是「印」 ----
-function drawShadow(ctx, path) {
+function drawShadow(ctx, path, k) {
   if (supportsFilter) {
     // 远影：偏移一点、模糊大、透明度低
     ctx.save();
-    ctx.filter = 'blur(20px)';
+    ctx.filter = `blur(${20 * k}px)`;
     ctx.fillStyle = 'rgba(46, 38, 26, 0.15)';
-    ctx.translate(3, 7);
+    ctx.translate(3 * k, 7 * k);
     ctx.fill(path);
     ctx.restore();
 
     // 接触影：贴着边的一圈近距离暗影
     ctx.save();
-    ctx.filter = 'blur(5px)';
+    ctx.filter = `blur(${5 * k}px)`;
     ctx.fillStyle = 'rgba(46, 38, 26, 0.15)';
-    ctx.translate(1, 2);
+    ctx.translate(1 * k, 2 * k);
     ctx.fill(path);
     ctx.restore();
     return;
@@ -99,7 +105,7 @@ function drawShadow(ctx, path) {
   ctx.fillStyle = 'rgba(43, 35, 24, 0.09)';
   for (let i = 3; i >= 1; i--) {
     ctx.save();
-    ctx.translate(1 + i * 0.8, 2 + i * 1.2);
+    ctx.translate((1 + i * 0.8) * k, (2 + i * 1.2) * k);
     ctx.fill(path);
     ctx.restore();
   }
@@ -107,7 +113,7 @@ function drawShadow(ctx, path) {
 }
 
 // ---- 端头微翘：翘起处离纸更远，影子更浓、更偏外 ----
-function drawEndLiftShadow(ctx, tape, path) {
+function drawEndLiftShadow(ctx, tape, path, k) {
   if (!supportsFilter) return;
 
   const cols = tape.cols;
@@ -134,9 +140,9 @@ function drawEndLiftShadow(ctx, tape, path) {
     ctx.arc(e.col.c.x, e.col.c.y, tape.widthPx * 1.5, 0, Math.PI * 2);
     ctx.clip();
 
-    ctx.filter = 'blur(9px)';
+    ctx.filter = `blur(${9 * k}px)`;
     ctx.fillStyle = 'rgba(42, 34, 23, 0.32)';
-    ctx.translate(e.dir * 3, 8);
+    ctx.translate(e.dir * 3 * k, 8 * k);
     ctx.fill(path);
     ctx.restore();
   }
@@ -177,13 +183,13 @@ function drawEndLiftLight(ctx, tape) {
 
 // ---- 边缘厚度：纸厚是物理常量，一律 1~2px 绝对像素。
 // 下缘暗带、上缘细亮线、左右端头纸断面各自独立绘制，不连成一圈闭合描边。
-function drawEdgeBevel(ctx, tape) {
+function drawEdgeBevel(ctx, tape, k) {
   const strokeEdge = (pts, width, color, blur) => {
     if (pts.length < 2) return;
     ctx.save();
-    if (supportsFilter) ctx.filter = `blur(${blur}px)`;
+    if (supportsFilter) ctx.filter = `blur(${blur * k}px)`;
     ctx.strokeStyle = color;
-    ctx.lineWidth = width;
+    ctx.lineWidth = width * k;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -226,7 +232,7 @@ function texturePlacement(tape, texture) {
   };
 }
 
-function fillTexturePattern(ctx, tape, texture, image) {
+function fillTexturePattern(ctx, tape, texture, image, k) {
   const pattern = ctx.createPattern(image, 'repeat');
   if (!pattern) return;
 
@@ -237,20 +243,20 @@ function fillTexturePattern(ctx, tape, texture, image) {
   ctx.fillStyle = pattern;
   // 波浪/手撕端会凸出首末列一段，外扩量必须是固定画布像素，
   // 否则小尺寸胶带铺不到端头，会露出一条透明的白边。
-  const pad = 80 / p.scale;
+  const pad = (80 * k) / p.scale;
   ctx.fillRect(-pad, -pad, tape.total / p.scale + pad * 2, tape.widthPx / p.scale + pad * 2);
   ctx.restore();
 }
 
-function drawMeshTexture(ctx, tape, texture) {
-  fillTexturePattern(ctx, tape, texture, texture.image);
+function drawMeshTexture(ctx, tape, texture, k) {
+  fillTexturePattern(ctx, tape, texture, texture.image, k);
 }
 
 // ---- 纹样组透明度分层 ----
 // 底色按滑块淡出，图案（蒙版白色部分）始终保持实心。
 // 遮罩 alpha = opacity + (1 - opacity) * 蒙版灰度，再 destination-in 压到胶带层上。
 let maskCanvas = null;
-function applyMotifOpacity(lctx, tape, texture, opacity) {
+function applyMotifOpacity(lctx, tape, texture, opacity, k) {
   const W = lctx.canvas.width;
   const H = lctx.canvas.height;
   if (!maskCanvas) maskCanvas = document.createElement('canvas');
@@ -269,7 +275,7 @@ function applyMotifOpacity(lctx, tape, texture, opacity) {
 
   m.globalCompositeOperation = 'lighter';
   m.globalAlpha = 1 - opacity;
-  fillTexturePattern(m, tape, texture, texture.motifAlpha);
+  fillTexturePattern(m, tape, texture, texture.motifAlpha, k);
   m.globalAlpha = 1;
   m.globalCompositeOperation = 'source-over';
 
@@ -409,7 +415,7 @@ function directionalBand(ctx, path, bbox, { width, color, blur, flip }) {
 // ---- 凹凸光影：凸起 = 胶带被底下的东西垫起，同纸同色。
 // 标准图层顺序：胶带平面 → 凸起的落影 → 凸起面（盖住落影内缘） → 接缝 AO → 方向性侧壁。
 // 顶面不提亮（最多 0.04 平铺白），立体感全交给影子和窄带，光源统一左上。
-function drawBump(ctx, tape, bump, texture, crease) {
+function drawBump(ctx, tape, bump, texture, crease, k) {
   if (!bump) return;
   const pts = bumpPoints(tape, bump);
   if (!pts || pts.length < 3) return;
@@ -422,16 +428,16 @@ function drawBump(ctx, tape, bump, texture, crease) {
   // 1) 接触影：柔和地朝右下溢出（偏移加大，凸起才真像被顶起来）
   ctx.save();
   if (supportsFilter) {
-    ctx.filter = 'blur(10px)';
+    ctx.filter = `blur(${10 * k}px)`;
     ctx.fillStyle = 'rgba(42, 34, 23, 0.22)';
-    ctx.translate(4.5, 5.5);
+    ctx.translate(4.5 * k, 5.5 * k);
     ctx.fill(raised);
     ctx.filter = 'none';
   } else {
     ctx.shadowColor = 'rgba(42, 34, 23, 0.22)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetX = 4.5;
-    ctx.shadowOffsetY = 5.5;
+    ctx.shadowBlur = 10 * k;
+    ctx.shadowOffsetX = 4.5 * k;
+    ctx.shadowOffsetY = 5.5 * k;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.001)';
     ctx.fill(raised);
   }
@@ -442,7 +448,7 @@ function drawBump(ctx, tape, bump, texture, crease) {
   //    折痕必须一起重铺：否则凸起面会把已经画过的折痕整片盖掉，凹凸和褶皱不能同时出现。
   ctx.save();
   ctx.clip(raised);
-  drawMeshTexture(ctx, tape, texture);
+  drawMeshTexture(ctx, tape, texture, k);
   drawCreases(ctx, tape, crease, texture);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -451,9 +457,9 @@ function drawBump(ctx, tape, bump, texture, crease) {
   // 3) 接缝 AO：轮廓内侧的窄暗带，强调凸起面和胶带的落差
   ctx.save();
   ctx.clip(raised);
-  if (supportsFilter) ctx.filter = 'blur(2.5px)';
+  if (supportsFilter) ctx.filter = `blur(${2.5 * k}px)`;
   ctx.strokeStyle = 'rgba(52, 42, 30, 0.28)';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 4 * k;
   ctx.lineJoin = 'round';
   ctx.stroke(raised);
   ctx.restore();
@@ -467,6 +473,6 @@ function drawBump(ctx, tape, bump, texture, crease) {
     if (p.y > y1) y1 = p.y;
   }
   directionalBand(ctx, raised, { x0, y0, x1, y1 }, {
-    width: 3, color: 'rgba(48, 38, 26, 0.20)', blur: 2, flip: false,
+    width: 3 * k, color: 'rgba(48, 38, 26, 0.20)', blur: 2 * k, flip: false,
   });
 }

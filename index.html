@@ -171,18 +171,70 @@
           </div>
         </div>
 
-        <!-- 下载 -->
-        <div class="action-group">
+        <!-- 底部常驻操作条：贴可视区底，内容从它下面滚过去 -->
+        <div class="action-bar" id="actionBar">
+          <button type="button" class="btn btn-outline action-layout" id="layoutBtn" aria-haspopup="dialog" aria-controls="layoutDrawer">
+            <span class="action-layout-sign" aria-hidden="true">＋</span>
+            <span class="action-layout-text">版面</span>
+          </button>
           <button id="downloadBtn" class="btn btn-primary">下载透明 PNG</button>
         </div>
       </section>
     </main>
   </div>
 
+  <div class="toast" id="toast" hidden></div>
+
   <footer class="site-footer">
     <img class="footer-logo" src="assets/footer-logo.webp" alt="小红书" />
     <span>贾斯伯还是吉努都可以</span>
   </footer>
+
+  <!-- 版面抽屉：选纸、容量、缩略预览、铺满、导出 -->
+  <div class="drawer" id="layoutDrawer" hidden>
+    <div class="drawer-mask" id="drawerMask"></div>
+    <div class="drawer-sheet" role="dialog" aria-modal="true" aria-label="整版">
+      <div class="drawer-head">
+        <h2 class="drawer-title">整版</h2>
+        <button type="button" class="drawer-clear" id="layoutClear">清空</button>
+      </div>
+
+      <div class="drawer-meta">
+        <span class="drawer-status" id="layoutStatus">已放 0 根 · 还能放 0 根</span>
+        <button type="button" class="drawer-add" id="layoutAdd">＋ 加入</button>
+      </div>
+
+      <div class="paper-chips" id="paperChips"></div>
+
+      <div class="drawer-custom" id="paperCustom" hidden>
+        <input type="number" class="paper-input" id="paperW" min="60" max="600" step="1" inputmode="numeric">
+        <span class="paper-unit">mm ×</span>
+        <input type="number" class="paper-input" id="paperH" min="60" max="600" step="1" inputmode="numeric">
+        <span class="paper-unit">mm</span>
+      </div>
+
+      <div class="drawer-orient">
+        <div class="orient-row">
+          <button type="button" class="orient-btn active" data-orient="portrait">竖向</button>
+          <button type="button" class="orient-btn" data-orient="landscape">横向</button>
+        </div>
+        <span class="drawer-hint">边距 5mm · 间距 3mm</span>
+      </div>
+
+      <div class="sheet-preview" id="sheetPreviewWrap">
+        <canvas id="sheetPreview"></canvas>
+      </div>
+
+      <p class="sheet-caption" id="sheetCaption"></p>
+
+      <button type="button" class="btn btn-outline drawer-delete" id="layoutDelete" hidden>删除这根</button>
+
+      <div class="drawer-actions">
+        <button type="button" class="btn btn-outline" id="layoutFill">铺满整页</button>
+        <button type="button" class="btn btn-primary" id="layoutExport">导出 PDF</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 手机端：大图预览，长按保存 -->
   <div class="modal" id="saveModal" hidden>

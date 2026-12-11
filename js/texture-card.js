@@ -571,6 +571,17 @@ export function initTextureCard({ onChange }) {
   return {
     getSource,
     randomize,
+    // 版面快照用：当前纹理的身份（主题/配色/图案/纯色值），不含渲染结果
+    getSnapshot() {
+      return {
+        group: themeOf(state.theme).group,
+        theme: state.theme,
+        textureKey: state.textureKey,
+        paletteKey: state.paletteKey,
+        motifKey: state.motifKey,
+        color: state.color,
+      };
+    },
     // 图案解码中：调用方应跳过重绘，等 loaded 后那一次统一更新
     isPending: patternPending,
     // 导出文件名用的短标签

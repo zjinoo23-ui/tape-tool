@@ -987,11 +987,110 @@ button, input {
   border-radius: 4px;
 }
 
-/* ===== 按钮 ===== */
-.action-group {
+/* ===== 底部常驻操作条 ===== */
+/* 贴可视区底部：内容不满一屏时靠 margin-top:auto 落在容器底，
+   超出一屏时靠 sticky 压住不动。不改成内部滚动，容器接不接管滚动都不受影响。 */
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  margin-top: auto;
+  margin-bottom: 0;
+  padding: 11px 16px;
+  padding-bottom: calc(11px + env(safe-area-inset-bottom, 0px));
+  background: rgba(244, 238, 223, 0.99);
+  border-top: 1px solid rgba(37, 36, 27, 0.09);
+  box-shadow: 0 -6px 16px rgba(37, 36, 27, 0.06);
+  border-radius: 12px;
 }
+
+/* 支持模糊的内核再上半透明 + 背景模糊，低版本用上面接近不透明的兜底 */
+@supports ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
+  .action-bar {
+    background: rgba(244, 238, 223, 0.96);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
+.action-bar .btn {
+  height: 54px;
+  min-height: 54px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 15px;
+}
+
+.action-bar .action-layout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 104px;
+  margin-right: 10px;
+  border: 1.5px solid rgba(191, 81, 86, 0.45);
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--brick);
+  font-family: var(--font-ui-heavy);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.action-bar .action-layout.is-active {
+  border-color: rgba(191, 81, 86, 0.9);
+  background: rgba(191, 81, 86, 0.11);
+}
+
+.action-layout-sign {
+  margin-right: 3px;
+}
+
+.action-layout-count {
+  font-family: var(--font-ui-heavy);
+  font-weight: 700;
+}
+
+.btn-outline {
+  border: 1.5px solid rgba(191, 81, 86, 0.45);
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--brick);
+  font-family: var(--font-ui-heavy);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.btn-outline:active {
+  background: rgba(191, 81, 86, 0.11);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* ===== 轻提示 ===== */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  z-index: 130;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(38, 38, 31, 0.86);
+  color: var(--paper-light);
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
 
 .btn {
   flex: 1;
@@ -1030,10 +1129,261 @@ button, input {
   outline-offset: 2px;
 }
 
-.btn:disabled {
-  opacity: 0.6;
-  box-shadow: none;
-  cursor: not-allowed;
+/* ===== 版面抽屉 ===== */
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 120;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.drawer[hidden] {
+  display: none;
+}
+
+.drawer-mask {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(37, 36, 27, 0.42);
+}
+
+.drawer-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  height: 76vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)) 16px;
+  background: var(--panel);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -2px 20px rgba(0, 0, 0, 0.22);
+}
+
+/* 抽屉里的固定行不参与压缩，空间不够时只让缩略图区变小 */
+.drawer-head,
+.drawer-meta,
+.paper-chips,
+.drawer-custom,
+.drawer-orient,
+.sheet-caption,
+.drawer-delete,
+.drawer-actions {
+  flex: 0 0 auto;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.drawer-title {
+  font-family: var(--font-ui-heavy);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.drawer-clear {
+  border: none;
+  background: transparent;
+  padding: 6px 2px;
+  font-size: 12px;
+  color: rgba(38, 38, 31, 0.55);
+  cursor: pointer;
+}
+
+.drawer-clear:active {
+  color: var(--brick);
+}
+
+.drawer-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.drawer-status {
+  font-size: 12px;
+  color: rgba(38, 38, 31, 0.62);
+}
+
+.drawer-add {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border: 1px solid rgba(191, 81, 86, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--brick);
+  font-family: var(--font-ui-heavy);
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.drawer-add:disabled {
+  opacity: 0.45;
+  border-color: rgba(38, 38, 31, 0.2);
+  color: rgba(38, 38, 31, 0.45);
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.paper-chips {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.paper-chip {
+  flex: 0 0 auto;
+  margin: 0 6px 6px 0;
+  padding: 7px 12px;
+  border: 1px solid rgba(38, 38, 31, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.42);
+  font-size: 12px;
+  color: rgba(38, 38, 31, 0.7);
+  cursor: pointer;
+}
+
+.paper-chip.active {
+  border-color: var(--brick);
+  background: var(--brick);
+  color: var(--paper-light);
+  box-shadow: 0 2px 6px rgba(191, 81, 86, 0.28);
+}
+
+.drawer-custom {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.drawer-custom[hidden] {
+  display: none;
+}
+
+.paper-input {
+  width: 64px;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid rgba(38, 38, 31, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  text-align: center;
+  -webkit-appearance: none;
+}
+
+.paper-unit {
+  margin: 0 6px;
+  font-size: 12px;
+  color: rgba(38, 38, 31, 0.55);
+}
+
+.drawer-orient {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.orient-row {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(38, 38, 31, 0.06);
+}
+
+.orient-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 12px;
+  color: rgba(38, 38, 31, 0.62);
+  cursor: pointer;
+}
+
+.orient-btn.active {
+  background: var(--paper-light);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.drawer-hint {
+  font-size: 11px;
+  color: rgba(38, 38, 31, 0.42);
+}
+
+.sheet-preview {
+  flex: 1 1 auto;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(38, 38, 31, 0.05);
+}
+
+.sheet-preview canvas {
+  display: block;
+  background: #FFFFFF;
+  border-radius: 2px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.14);
+}
+
+.sheet-caption {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 11px;
+  color: rgba(38, 38, 31, 0.5);
+}
+
+.drawer-delete {
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  margin-top: 8px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.drawer-delete[hidden] {
+  display: none;
+}
+
+.drawer-actions {
+  display: flex;
+  margin-top: 10px;
+}
+
+.drawer-actions .btn {
+  height: 50px;
+  min-height: 50px;
+  border-radius: 14px;
+}
+
+.drawer-actions .btn + .btn {
+  margin-left: 10px;
+}
+
+.drawer-actions #layoutFill {
+  flex: 0 0 38%;
 }
 
 /* ===== 弹窗 ===== */
@@ -1163,6 +1513,15 @@ button, input {
   .site-footer {
     margin: 0 auto 16px;
     margin: 0 auto calc(16px + env(safe-area-inset-bottom));
+  }
+
+  /* 内容不满一屏时，操作条靠 margin-top:auto 落到卡片底部而不是浮在中间 */
+  .app-main {
+    flex: 1;
+  }
+
+  .controls-section {
+    flex: 1;
   }
 }
 

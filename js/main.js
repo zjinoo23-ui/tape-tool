@@ -6,6 +6,7 @@ import { renderTape } from './renderer.js';
 import { cropToContent } from './export.js';
 import { saveImage } from './platform.js';
 import { initTextureCard } from './texture-card.js';
+import { initLayout } from './layout.js';
 
 const previewCanvas = document.getElementById('previewCanvas');
 const exportCanvas = document.getElementById('exportCanvas');
@@ -206,6 +207,21 @@ function isTouchUI() {
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 }
 
+// 版面快照：加入那一刻的完整参数，之后改参数不影响已加入的那些
+function getSnapshot() {
+  return {
+    texture: textureCard.getSnapshot(),
+    lengthCm: state.lengthCm,
+    width: state.width,
+    opacity: state.opacity,
+    endLeft: state.endLeft,
+    endRight: state.endRight,
+    fold: state.fold,
+    bump: state.bump,
+    creaseSeed: (Math.random() * 0xffffffff) >>> 0,
+  };
+}
+
 function closeModal() {
   saveModal.hidden = true;
   document.body.classList.remove('modal-open');
@@ -254,6 +270,7 @@ window.addEventListener('resize', () => {
   await loadEndMasks(END_MASKS);
   await loadGrain('assets/textures/grain.png');
   textureCard = initTextureCard({ onChange: scheduleRender });
+  initLayout({ getSnapshot });
   lengthSlider.min = String(LENGTH.min);
   lengthSlider.max = String(LENGTH.max);
   lengthSlider.step = String(LENGTH.step);
