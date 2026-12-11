@@ -24,3 +24,7 @@ node_modules/
 tape-studio-single.html
 tape-tool-v*-单文件版.html
 .trae-html-share-packages/
+
+# 小工具打包产物
+dist/
+tape-tool-minitool.zip

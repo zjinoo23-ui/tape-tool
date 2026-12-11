@@ -1,27 +1,39 @@
-// platform.js —— 浏览器端的图片保存
+// platform.js —— 把画布保存到系统相册
+// 容器内走 miniTool.saveImageToPhotosAlbum；容器外返回 false，由界面用大图长按兜底
+
+function getMiniTool() {
+  const xhs = window.xhs;
+  const miniTool = xhs && xhs.miniTool;
+  if (!miniTool || typeof miniTool.saveImageToPhotosAlbum !== 'function') return null;
+  return miniTool;
+}
 
 /**
- * 把画布存成 PNG 文件（浏览器：触发下载）。
+ * 把画布保存到相册。
  * @param {HTMLCanvasElement} canvas
- * @param {string} filename
- * @returns {Promise<void>}
+ * @returns {Promise<boolean>} 是否已交给容器保存
  */
-export function saveImage(canvas, filename) {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(blob => {
-      if (!blob) {
-        reject(new Error('导出失败'));
-        return;
-      }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      resolve();
-    }, 'image/png');
-  });
+export async function saveImage(canvas) {
+  const miniTool = getMiniTool();
+  if (!miniTool) return false;
+
+  let filePath = canvas.toDataURL('image/png');
+
+  // 大图先落成临时文件，避免超长 base64 上行
+  if (typeof miniTool.writeTempFile === 'function') {
+    try {
+      const res = await miniTool.writeTempFile({ data: filePath });
+      if (res && res.filePath) filePath = res.filePath;
+    } catch (err) {
+      // 写临时文件失败就退回直接传 data URI
+      filePath = canvas.toDataURL('image/png');
+    }
+  }
+
+  try {
+    await miniTool.saveImageToPhotosAlbum({ filePath });
+    return true;
+  } catch (err) {
+    return false;
+  }
 }

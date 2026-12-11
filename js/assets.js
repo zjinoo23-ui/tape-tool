@@ -1,7 +1,7 @@
 // assets.js —— 纹理素材加载
 // 纹理图必须能无缝平铺；加载失败时该条目不参与选择，不静默替换成别的图。
 
-import { PATTERN } from './config.js';
+import { PATTERN, PALETTES } from './config.js';
 
 const images = [];
 
@@ -213,15 +213,47 @@ function loadMask(themeKey, motifKey) {
   return maskCache.get(id);
 }
 
+// 小工具包有 200 个文件上限，纹样做成拼图：一张图横向排 6 套配色，
+// 顺序与 PALETTES 一致，运行时按索引切出一格。仓库里仍是单张素材，
+// 所以拿不到拼图时回退到单张文件。
+const atlasCache = new Map();
+
+function loadAtlas(themeKey, motifKey) {
+  const id = themeKey + '|' + motifKey;
+  if (!atlasCache.has(id)) {
+    const path = `${PATTERN.dir}/${themeKey}/p${motifKey}-atlas.png`;
+    atlasCache.set(id, loadImage(path));
+  }
+  return atlasCache.get(id);
+}
+
+function sliceTile(img, index) {
+  const n = PALETTES.length;
+  const tileW = Math.round((img.naturalWidth || img.width) / n);
+  const tileH = img.naturalHeight || img.height;
+  const c = document.createElement('canvas');
+  c.width = tileW;
+  c.height = tileH;
+  c.getContext('2d').drawImage(img, index * tileW, 0, tileW, tileH, 0, 0, tileW, tileH);
+  return c;
+}
+
+function loadPatternImage(themeKey, motifKey, paletteKey, paletteIndex) {
+  return loadAtlas(themeKey, motifKey).then(img => {
+    if (img) return sliceTile(img, paletteIndex);
+    return loadImage(`${PATTERN.dir}/${themeKey}/p${motifKey}-${paletteKey}.png`);
+  });
+}
+
 export function loadPatternSet(themeKey, paletteKey) {
   const id = themeKey + '|' + paletteKey;
   if (patternSets.has(id)) return patternSets.get(id);
 
+  const paletteIndex = Math.max(0, PALETTES.findIndex(p => p.key === paletteKey));
   const jobs = [];
   for (let i = 0; i < PATTERN.count; i++) {
     const motifKey = String(i + 1).padStart(2, '0');
-    const path = `${PATTERN.dir}/${themeKey}/p${motifKey}-${paletteKey}.png`;
-    jobs.push(Promise.all([loadImage(path), loadMask(themeKey, motifKey)])
+    jobs.push(Promise.all([loadPatternImage(themeKey, motifKey, paletteKey, paletteIndex), loadMask(themeKey, motifKey)])
       .then(([img, mask]) => (img ? { key: motifKey, image: img, motifAlpha: mask } : null)));
   }
 

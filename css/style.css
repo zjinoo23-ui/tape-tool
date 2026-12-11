@@ -187,12 +187,16 @@ button, input {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   margin: 0 auto 24px;
   font-family: var(--font-ui);
   font-size: 12px;
   line-height: 1;
   color: rgba(0, 0, 0, 0.5);
+}
+
+/* Chrome 61 无 flex gap：用子元素外边距代替 */
+.site-footer > * + * {
+  margin-left: 6px;
 }
 
 .footer-logo {
@@ -218,13 +222,12 @@ button, input {
 }
 
 /* 透明底棋盘格：预览要能看出 PNG 是透明的 */
+/* 用 padding-top 撑出 1600:1120 的比例，兼容不支持 aspect-ratio 的内核 */
 .preview-wrapper {
   position: relative;
   width: 100%;
-  aspect-ratio: 1600 / 1120;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  height: 0;
+  padding-top: 70%;
   overflow: hidden;
   border-radius: 8px;
   background-color: #FFFFFF;
@@ -238,8 +241,11 @@ button, input {
 }
 
 #previewCanvas {
-  max-width: 100%;
-  max-height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   display: block;
 }
 
@@ -338,10 +344,11 @@ button, input {
   top: 0;
 }
 
+/* 折叠：用 max-height 过渡，兼容不支持 grid 行过渡的内核 */
 .card-body {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition: grid-template-rows 0.2s ease;
+  max-height: 3000px;
+  overflow: hidden;
+  transition: max-height 0.2s ease;
 }
 
 .card-body-inner {
@@ -362,7 +369,7 @@ button, input {
 }
 
 .paper-card.collapsed .card-body {
-  grid-template-rows: 0fr;
+  max-height: 0;
 }
 
 .paper-card.collapsed .card-body-inner {
@@ -494,7 +501,6 @@ button, input {
 .theme-tabs-track {
   position: relative;
   display: flex;
-  gap: 8px;
   padding: 2px 0 4px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -502,6 +508,11 @@ button, input {
   touch-action: pan-y;
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* Chrome 61 无 flex gap */
+.theme-tabs-track > * + * {
+  margin-left: 8px;
 }
 
 .theme-tabs-track::-webkit-scrollbar {
@@ -641,7 +652,6 @@ button, input {
   flex-direction: column;
   align-items: center;
   min-width: 0;
-  gap: 4px;
   padding: 6px 4px;
   border: 1px solid var(--card-edge);
   border-radius: 9px;
@@ -651,7 +661,11 @@ button, input {
   transition: border-color 0.16s, box-shadow 0.16s;
 }
 
-.palette-item:hover {
+.palette-item > * + * {
+  margin-top: 4px;
+}
+
+.palette-item:hover:not(.active) {
   background: #F6EFDD;
 }
 
@@ -662,7 +676,10 @@ button, input {
 
 .palette-dots {
   display: flex;
-  gap: 2px;
+}
+
+.palette-dots > * + * {
+  margin-left: 2px;
 }
 
 .palette-dot {
@@ -713,8 +730,11 @@ button, input {
 .hex-row {
   display: flex;
   align-items: center;
-  gap: 8px;
   margin-top: 10px;
+}
+
+.hex-row > * + * {
+  margin-left: 8px;
 }
 
 .hex-label {
@@ -1129,8 +1149,11 @@ button, input {
 /* 小屏：保留整页纸卡外观，只收紧尺寸 */
 @media (max-width: 899px) {
   #app {
+    /* 不支持 env() 的内核用第一行兜底 */
+    margin: 10px 10px 16px 10px;
     margin: calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 16px calc(10px + env(safe-area-inset-left));
     padding: 16px;
+    min-height: calc(100vh - 26px);
     min-height: calc(100vh - 26px - env(safe-area-inset-top));
     min-height: calc(100dvh - 26px - env(safe-area-inset-top));
     border-radius: 16px;
@@ -1138,6 +1161,7 @@ button, input {
   }
 
   .site-footer {
+    margin: 0 auto 16px;
     margin: 0 auto calc(16px + env(safe-area-inset-bottom));
   }
 }
@@ -1226,7 +1250,8 @@ button, input {
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.14);
   }
 
-  .chip:hover {
+  /* 只清未选中的 hover 态；选中项必须保持砖红，否则点完会被 hover 顶成白色 */
+  .chip:hover:not(.active) {
     background: var(--panel);
   }
 

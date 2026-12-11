@@ -213,22 +213,19 @@ function closeModal() {
 
 downloadBtn.addEventListener('click', async () => {
   const out = cropToContent(exportCanvas);
-  const filename = `tape_${textureCard ? textureCard.fileTag() : 'x'}_${Date.now()}.png`;
+  const dataUrl = out.toDataURL('image/png');
 
-  if (isTouchUI()) {
-    // 手机端：大图预览 + 长按保存
-    saveModalImg.src = out.toDataURL('image/png');
-    saveModal.hidden = false;
-    document.body.classList.add('modal-open');
+  // 容器内直接写入系统相册
+  const saved = await saveImage(out);
+  if (saved) {
+    window.alert('已保存到相册');
     return;
   }
 
-  try {
-    await saveImage(out, filename);
-  } catch (err) {
-    console.error(err);
-    window.alert('导出失败，请重试');
-  }
+  // 容器外（本地预览 / 低版本）：弹大图，长按保存
+  saveModalImg.src = dataUrl;
+  saveModal.hidden = false;
+  document.body.classList.add('modal-open');
 });
 
 saveModal.addEventListener('click', e => {
